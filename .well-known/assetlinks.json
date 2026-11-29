@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "uk.co.cellardoorhospitality.pubaudit",
+      "sha256_cert_fingerprints": [
+        "AA:D9:05:CC:3C:BF:79:C3:A6:E2:3B:2B:FC:02:48:D9:DE:F6:4A:A2:B3:83:08:80:3B:42:CC:2E:BB:77:CC:66"
+      ]
+    }
+  }
+]
