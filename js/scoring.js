@@ -112,3 +112,44 @@ export function actionSummary(actions, today = new Date().toISOString().slice(0,
     overdue: open.filter((a) => a.due && a.due < today).length,
   };
 }
+
+// ───────────── Audit types (scope) ─────────────
+// An audit can cover the whole site or just part of it. The scope is saved on
+// the audit as { type, sections: [ids] | null, lawOnly }. null means every section.
+export const AUDIT_TYPES = [
+  { id: "full", label: "Full site", desc: "Every section, front and back of house", sections: null },
+  { id: "foh", label: "Front of house", desc: "Outside, licensing, bar, age checks, customer areas, guest experience", sections: ["outside", "licensing", "bar", "responsible", "customer", "experience"] },
+  { id: "boh", label: "Back of house", desc: "Food safety, kitchen, allergens, cellar, safety, fire, people, security", sections: ["fsm", "kitchen", "allergens", "cellar", "hs", "fire", "services", "people", "security"] },
+  { id: "food", label: "Food safety", desc: "Food safety management, kitchen hygiene and allergens", sections: ["fsm", "kitchen", "allergens"] },
+  { id: "licensing", label: "Licensing and alcohol", desc: "Licence and displays, measures and pricing, age checks", sections: ["licensing", "bar", "responsible"] },
+  { id: "safety", label: "Health, safety and fire", desc: "Health and safety, fire, gas and electrics", sections: ["hs", "fire", "services"] },
+  { id: "people", label: "People and HR", desc: "Right to work, hours, pay, training and welfare", sections: ["people"] },
+  { id: "guest", label: "Guest experience", desc: "Arrival, customer areas, service standards and drinks quality", sections: ["outside", "customer", "experience", "cellar"] },
+  { id: "legal", label: "Legal compliance", desc: "Every legal requirement across the site, no good-practice checks", sections: null, lawOnly: true },
+  { id: "custom", label: "Choose sections", desc: "Pick exactly which sections to include", sections: null },
+];
+
+export const FULL_SCOPE = { type: "full", sections: null, lawOnly: false };
+
+export function scopeFor(typeId) {
+  const t = AUDIT_TYPES.find((x) => x.id === typeId) || AUDIT_TYPES[0];
+  return { type: t.id, sections: t.sections ? [...t.sections] : null, lawOnly: !!t.lawOnly };
+}
+
+// The sections (and questions) an audit covers. Sections left with no questions
+// for this nation once filtered are dropped.
+export function scopedSections(allSections, scope, nation) {
+  const sc = scope || FULL_SCOPE;
+  return allSections
+    .filter((s) => !sc.sections || sc.sections.includes(s.id))
+    .map((s) => (sc.lawOnly ? { ...s, questions: s.questions.filter((q) => q.kind === "law") } : s))
+    .filter((s) => questionsFor(s, nation).length > 0);
+}
+
+export function scopeLabel(scope) {
+  const sc = scope || FULL_SCOPE;
+  const t = AUDIT_TYPES.find((x) => x.id === sc.type);
+  let label = t && t.id !== "custom" ? t.label : `${sc.sections?.length ?? 0} chosen section${sc.sections?.length === 1 ? "" : "s"}`;
+  if (sc.lawOnly && sc.type !== "legal") label += " · legal checks only";
+  return label;
+}

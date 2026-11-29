@@ -1,5 +1,5 @@
 // Offline support: the app keeps working in a cellar with no signal.
-const CACHE = "pub-audit-v1";
+const CACHE = "pub-audit-v2";
 const SHELL = [
   "./", "index.html", "css/style.css",
   "js/app.js", "js/db.js", "js/scoring.js", "js/questions.js",

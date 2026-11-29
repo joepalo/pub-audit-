@@ -89,8 +89,8 @@ label.inline input { width: auto; margin: 0; }
 .lib-q { border-top: 1px solid var(--line); padding: 8px 0; }
 .lib-q p { margin: 4px 0; }
 .sources li { margin: 6px 0; }
-#toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(80px); background: #222; color: #fff; padding: 10px 16px; border-radius: 9px; transition: transform .25s; z-index: 10; }
-#toast.show { transform: translateX(-50%) translateY(0); }
+#toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(80px); background: #222; color: #fff; padding: 10px 16px; border-radius: 9px; opacity: 0; visibility: hidden; pointer-events: none; transition: transform .25s, opacity .25s, visibility .25s; z-index: 10; }
+#toast.show { transform: translateX(-50%) translateY(0); opacity: 1; visibility: visible; }
 /* Report */
 .report .r-head { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
 .r-brand { color: var(--brand-2); font-weight: 700; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; }
@@ -120,3 +120,20 @@ label.inline input { width: auto; margin: 0; }
   .r-head, .finding { border-color: #ccc; }
   h3 { break-after: avoid; }
 }
+
+/* Audit type picker */
+fieldset.types { border: 0; padding: 0; margin: 8px 0 12px; display: grid; gap: 8px; }
+fieldset.types legend { font-weight: 700; margin-bottom: 8px; padding: 0; }
+label.type { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: #fff; cursor: pointer; font-weight: 400; }
+label.type input { width: auto; margin: 3px 0 0; accent-color: var(--brand-2); }
+label.type span { display: flex; flex-direction: column; gap: 2px; }
+label.type small { color: var(--muted); font-size: 13px; }
+label.type:has(input:checked) { border-color: var(--brand-2); box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand-2) 25%, transparent); }
+.sec-pick { border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px 12px; margin-bottom: 12px; }
+.sec-pick h4 { margin: 10px 0 4px; font-size: 14px; color: var(--muted); }
+.sec-pick label.inline { font-weight: 400; margin: 6px 0; }
+.form label.inline.law-toggle { margin: 4px 0 4px; font-weight: 600; }
+.scope-count { margin: 0 0 14px; }
+.small-gap { gap: 16px; }
+.scope-line { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; margin: 8px 0 2px; }
+.scope-line a { font-size: 14px; }

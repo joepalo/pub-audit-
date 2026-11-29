@@ -1,5 +1,5 @@
 import { sections, sources, LAST_REVIEWED } from "./questions.js";
-import { scoreAudit, scoreSection, questionsFor, buildActions, actionSummary } from "./scoring.js";
+import { scoreAudit, scoreSection, questionsFor, buildActions, actionSummary, AUDIT_TYPES, scopeFor, scopedSections, scopeLabel } from "./scoring.js";
 import * as db from "./db.js";
 
 const app = document.getElementById("app");
@@ -15,6 +15,18 @@ const ANSWERS = [
 ];
 
 let current = null; // the audit being edited
+// The sections this audit covers (all of them for older audits with no scope saved).
+const secsFor = (a) => scopedSections(sections, a.scope, a.nation);
+
+// Rebuild the action plan for the audit's current scope. Edits to actions from
+// sections taken out of scope are parked, so they return if the section comes back.
+function rebuildActions(a) {
+  const byQ = new Map();
+  for (const x of [...(a.actionArchive || []), ...(a.actions || [])]) if (x.qid) byQ.set(x.qid, x);
+  a.actionArchive = [...byQ.values()];
+  a.actions = buildActions(secsFor(a), a.answers, a.nation, a.date, [...a.actionArchive, ...(a.actions || []).filter((x) => !x.qid)]);
+  return a.actions;
+}
 let photoUrls = []; // object URLs to release on navigation
 let saveTimer = null;
 
@@ -30,7 +42,7 @@ function queueSave() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(async () => {
     if (!current) return;
-    current.actions = buildActions(sections, current.answers, current.nation, current.date, current.actions);
+    rebuildActions(current);
     await db.saveAudit(current);
     const s = document.getElementById("saveState");
     if (s) s.textContent = "Saved";
@@ -66,6 +78,7 @@ const routes = [
   [/^#\/audit\/([\w-]+)\/s\/([\w-]+)$/, sectionView],
   [/^#\/audit\/([\w-]+)\/actions$/, actionsView],
   [/^#\/audit\/([\w-]+)\/report$/, reportView],
+  [/^#\/audit\/([\w-]+)\/scope$/, scopeView],
   [/^#\/library$/, library],
   [/^#\/backup$/, backup],
 ];
@@ -96,10 +109,10 @@ async function home() {
   current = null;
   const audits = await db.listAudits();
   const rows = audits.map((a) => {
-    const s = scoreAudit(sections, a.answers || {}, a.nation);
+    const s = scoreAudit(secsFor(a), a.answers || {}, a.nation);
     const acts = actionSummary(a.actions || []);
     return `<a class="card audit-row" href="#/audit/${a.id}">
-      <div><strong>${esc(a.site)}</strong><div class="muted">${fmtDate(a.date)} · ${NATION[a.nation]} · ${esc(a.auditor || "")}</div></div>
+      <div><strong>${esc(a.site)}</strong><div class="muted">${esc(scopeLabel(a.scope))} · ${fmtDate(a.date)} · ${NATION[a.nation]}</div></div>
       <div class="right">${ratingBadge(s.rating, s.pct)}<div class="muted small">${s.answered}/${s.total} answered${acts.open ? ` · ${acts.open} open action${acts.open > 1 ? "s" : ""}` : ""}</div></div>
     </a>`;
   }).join("");
@@ -107,7 +120,7 @@ async function home() {
   <main>
     <section class="hero">
       <h2>Front and back of house audit</h2>
-      <p>${countQuestions()} checks across ${sections.length} sections, with the law for England and Wales, guidance, photos and an action plan. Everything is saved on this device.</p>
+      <p>${countQuestions()} checks across ${sections.length} sections. Audit the whole site or just one area, such as food safety or licensing, with the law for England and Wales, guidance, photos and an action plan. Everything is saved on this device.</p>
       <a class="btn big" href="#/new">Start a new audit</a>
     </section>
     <h3>Your audits</h3>
@@ -136,24 +149,109 @@ function newAudit() {
         <select name="nation"><option value="W">Wales</option><option value="E">England</option></select>
       </label>
       <label>Manager on duty<input name="manager" placeholder="Optional"></label>
+      ${scopePicker(scopeFor("full"))}
       <button class="btn big" type="submit">Start audit</button>
     </form>
   </main>`;
+  const form = document.getElementById("newForm");
+  wireScopePicker(form, () => form.nation.value);
   document.getElementById("newForm").addEventListener("submit", async (e) => {
     e.preventDefault();
-    const f = Object.fromEntries(new FormData(e.target));
-    current = { id: db.uid("audit"), ...f, answers: {}, actions: [], created: Date.now() };
+    const scope = readScope(e.target);
+    if (!scope) return;
+    const { site, auditor, date, nation, manager } = Object.fromEntries(new FormData(e.target));
+    current = { id: db.uid("audit"), site, auditor, date, nation, manager, scope, answers: {}, actions: [], created: Date.now() };
     await db.saveAudit(current);
     location.hash = `#/audit/${current.id}`;
+  });
+}
+
+// ───────────── Audit type picker ─────────────
+function scopePicker(scope) {
+  const custom = scope.type === "custom";
+  const chosen = new Set(scope.sections || sections.map((s) => s.id));
+  const group = (area) => sections.filter((s) => s.area === area).map((s) => `<label class="inline"><input type="checkbox" name="sec" value="${s.id}" ${chosen.has(s.id) ? "checked" : ""}> ${esc(s.title)}</label>`).join("");
+  return `<fieldset class="types"><legend>What are you auditing?</legend>
+    ${AUDIT_TYPES.map((t) => `<label class="type"><input type="radio" name="type" value="${t.id}" ${scope.type === t.id ? "checked" : ""}><span><strong>${esc(t.label)}</strong><small>${esc(t.desc)}</small></span></label>`).join("")}
+  </fieldset>
+  <div class="sec-pick" ${custom ? "" : "hidden"}>
+    <div class="row small-gap"><button type="button" class="link" data-pick="all">Select all</button><button type="button" class="link" data-pick="none">Clear</button></div>
+    <h4>Front of house</h4>${group("Front of house")}
+    <h4>Back of house</h4>${group("Back of house")}
+  </div>
+  <label class="inline law-toggle"><input type="checkbox" name="lawOnly" ${scope.lawOnly ? "checked" : ""}> Legal checks only (leave out good practice)</label>
+  <p class="muted small scope-count" aria-live="polite"></p>`;
+}
+
+function readScope(form) {
+  const type = form.querySelector("input[name=type]:checked")?.value || "full";
+  const lawOnly = form.querySelector("input[name=lawOnly]").checked;
+  if (type === "custom") {
+    const picked = [...form.querySelectorAll("input[name=sec]:checked")].map((x) => x.value);
+    if (!picked.length) { toast("Choose at least one section"); return null; }
+    return { type, sections: picked, lawOnly };
+  }
+  return { ...scopeFor(type), lawOnly };
+}
+
+function wireScopePicker(form, nation) {
+  const pick = form.querySelector(".sec-pick");
+  const count = () => {
+    const sc = form.querySelector("input[name=type]:checked")?.value === "custom"
+      ? { type: "custom", sections: [...form.querySelectorAll("input[name=sec]:checked")].map((x) => x.value), lawOnly: form.lawOnly.checked }
+      : { ...scopeFor(form.querySelector("input[name=type]:checked")?.value), lawOnly: form.lawOnly.checked };
+    const secs = scopedSections(sections, sc, nation());
+    const n = secs.reduce((t, s) => t + questionsFor(s, nation()).length, 0);
+    form.querySelector(".scope-count").textContent = n ? `${n} checks in ${secs.length} section${secs.length === 1 ? "" : "s"}` : "No checks selected";
+  };
+  form.querySelectorAll("input[name=type]").forEach((r) => r.addEventListener("change", () => {
+    const t = AUDIT_TYPES.find((x) => x.id === r.value);
+    if (r.value === "custom") pick.hidden = false;
+    else {
+      pick.hidden = true;
+      const ids = new Set(t.sections || sections.map((s) => s.id));
+      form.querySelectorAll("input[name=sec]").forEach((c) => (c.checked = ids.has(c.value)));
+      form.lawOnly.checked = !!t.lawOnly;
+    }
+    count();
+  }));
+  pick.querySelectorAll("[data-pick]").forEach((b) => b.addEventListener("click", () => {
+    form.querySelectorAll("input[name=sec]").forEach((c) => (c.checked = b.dataset.pick === "all"));
+    count();
+  }));
+  form.addEventListener("change", count);
+  count();
+}
+
+async function scopeView(id) {
+  const a = await loadAudit(id);
+  app.innerHTML = `${header("What's included", `#/audit/${a.id}`)}
+  <main>
+    <form class="card form" id="scopeForm">
+      <p class="muted small">Answers you've already given are kept. If you take a section out and add it back later, they come back too.</p>
+      ${scopePicker(a.scope || scopeFor("full"))}
+      <button class="btn big" type="submit">Save</button>
+    </form>
+  </main>`;
+  const form = document.getElementById("scopeForm");
+  wireScopePicker(form, () => a.nation);
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const scope = readScope(form);
+    if (!scope) return;
+    a.scope = scope;
+    rebuildActions(a);
+    await db.saveAudit(a);
+    location.hash = `#/audit/${a.id}`;
   });
 }
 
 // ───────────── Overview ─────────────
 async function overview(id) {
   const a = await loadAudit(id);
-  const s = scoreAudit(sections, a.answers, a.nation);
+  const s = scoreAudit(secsFor(a), a.answers, a.nation);
   const acts = actionSummary(a.actions || []);
-  const areas = ["Front of house", "Back of house"].map((area) => `
+  const areas = ["Front of house", "Back of house"].filter((area) => s.bySection.some((x) => x.area === area)).map((area) => `
     <h3>${area} ${s.byArea[area]?.pct != null ? `<span class="muted">· ${s.byArea[area].pct}%</span>` : ""}</h3>
     ${s.bySection.filter((x) => x.area === area).map((x) => `
       <a class="card section-row" href="#/audit/${a.id}/s/${x.id}">
@@ -166,7 +264,8 @@ async function overview(id) {
   <main>
     <section class="card summary">
       <div>${ratingBadge(s.rating, s.pct)}</div>
-      <div class="muted">${fmtDate(a.date)} · ${NATION[a.nation]} · ${esc(a.auditor || "")}</div>
+      <div class="scope-line"><strong>${esc(scopeLabel(a.scope))}</strong> <a href="#/audit/${a.id}/scope">Change what's included</a></div>
+      <div class="muted">${[fmtDate(a.date), NATION[a.nation], esc(a.auditor || "")].filter(Boolean).join(" · ")}</div>
       <div class="muted">${s.answered} of ${s.total} checks answered</div>
       ${s.criticalFails.length ? `<div class="alert"><strong>Fix now (not met):</strong><ul>${s.criticalFails.map((q) => `<li>${esc(q.q)}</li>`).join("")}</ul></div>` : ""}
       <div class="row">
@@ -199,12 +298,13 @@ function confirmInline(btn, text, onYes) {
 // ───────────── Section ─────────────
 async function sectionView(id, sid) {
   const a = await loadAudit(id);
-  const idx = sections.findIndex((s) => s.id === sid);
-  const sec = sections[idx];
-  if (!sec) throw new Error("Section not found.");
+  const list = secsFor(a);
+  const idx = list.findIndex((s) => s.id === sid);
+  const sec = list[idx];
+  if (!sec) throw new Error("That section isn't part of this audit. Use \"Change what's included\" to add it.");
   const photos = await db.listPhotos(a.id);
   const qs = questionsFor(sec, a.nation);
-  const prev = sections[idx - 1], next = sections[idx + 1];
+  const prev = list[idx - 1], next = list[idx + 1];
   app.innerHTML = `${header(sec.title, `#/audit/${a.id}`)}
   <main>
     <p class="muted">${esc(sec.area)} · ${esc(sec.intro)}</p>
@@ -289,7 +389,7 @@ function updateSectionScore(sec, a) {
 // ───────────── Actions ─────────────
 async function actionsView(id) {
   const a = await loadAudit(id);
-  a.actions = buildActions(sections, a.answers, a.nation, a.date, a.actions);
+  rebuildActions(a);
   await db.saveAudit(a);
   const sum = actionSummary(a.actions);
   const prLabel = { now: "Immediately", week: "Within 7 days", month: "Within 30 days", custom: "Added" };
@@ -344,11 +444,12 @@ function actionCard(x, prLabel) {
 // ───────────── Report ─────────────
 async function reportView(id) {
   const a = await loadAudit(id);
-  a.actions = buildActions(sections, a.answers, a.nation, a.date, a.actions);
-  const s = scoreAudit(sections, a.answers, a.nation);
+  const secs = secsFor(a);
+  rebuildActions(a);
+  const s = scoreAudit(secs, a.answers, a.nation);
   const photos = await db.listPhotos(a.id);
   const findings = [];
-  for (const sec of sections) {
+  for (const sec of secs) {
     for (const q of questionsFor(sec, a.nation)) {
       const e = a.answers[q.id];
       if (!e?.answer || e.answer === "yes" || e.answer === "na") {
@@ -364,6 +465,7 @@ async function reportView(id) {
     <section class="r-head">
       <div class="r-brand">Cellar Door Hospitality · Pub Audit</div>
       <h2>${esc(a.site)}</h2>
+      <p><strong>${esc(scopeLabel(a.scope))} audit</strong></p>
       <p>${fmtDate(a.date)} · ${NATION[a.nation]} · Auditor: ${esc(a.auditor || "—")}${a.manager ? ` · Manager on duty: ${esc(a.manager)}` : ""}</p>
       <div class="r-score">${ratingBadge(s.rating, s.pct)}</div>
       <p class="muted">${s.answered} of ${s.total} checks answered${s.complete ? "" : " (audit not complete)"}</p>
@@ -373,8 +475,7 @@ async function reportView(id) {
     <table class="r-table">
       <tr><th>Section</th><th>Area</th><th class="num">Score</th><th class="num">Answered</th></tr>
       ${s.bySection.map((x) => `<tr><td>${esc(x.title)}</td><td>${esc(x.area)}</td><td class="num">${x.pct != null ? x.pct + "%" : "—"}</td><td class="num">${x.answered}/${x.total}</td></tr>`).join("")}
-      <tr class="total"><td>Front of house</td><td></td><td class="num">${s.byArea["Front of house"]?.pct != null ? s.byArea["Front of house"].pct + "%" : "—"}</td><td></td></tr>
-      <tr class="total"><td>Back of house</td><td></td><td class="num">${s.byArea["Back of house"]?.pct != null ? s.byArea["Back of house"].pct + "%" : "—"}</td><td></td></tr>
+      ${["Front of house", "Back of house"].filter((ar) => s.byArea[ar]).map((ar) => `<tr class="total"><td>${ar}</td><td></td><td class="num">${s.byArea[ar].pct != null ? s.byArea[ar].pct + "%" : "—"}</td><td></td></tr>`).join("")}
     </table>
     <h3>Findings</h3>
     ${findings.length ? findings.map((f) => `<div class="finding">

@@ -86,3 +86,38 @@ test("priority rules", () => {
   assert.equal(priorityFor(law, "no").key, "week");
   assert.equal(priorityFor(gp, "no").key, "month");
 });
+
+import { AUDIT_TYPES, scopeFor, scopedSections, scopeLabel } from "../js/scoring.js";
+
+test("audit types: every preset points at real sections", () => {
+  const ids = new Set(sections.map((s) => s.id));
+  for (const t of AUDIT_TYPES) for (const id of t.sections || []) assert.ok(ids.has(id), `${t.id} → ${id}`);
+});
+
+test("scope: food safety covers only the food sections", () => {
+  const secs = scopedSections(sections, scopeFor("food"), "W");
+  assert.deepEqual(secs.map((s) => s.id), ["fsm", "kitchen", "allergens"]);
+});
+
+test("scope: legal only drops good practice and empty sections", () => {
+  const secs = scopedSections(sections, scopeFor("legal"), "E");
+  const qs = secs.flatMap((s) => questionsFor(s, "E"));
+  assert.ok(qs.length > 40 && qs.every((q) => q.kind === "law"));
+  assert.ok(secs.every((s) => questionsFor(s, "E").length > 0));
+  assert.ok(!secs.some((s) => s.id === "experience"), "guest experience has no legal checks");
+});
+
+test("scope: no scope saved means the full audit (older audits)", () => {
+  assert.equal(scopedSections(sections, undefined, "W").length, sections.length);
+  assert.equal(scopeLabel(undefined), "Full site");
+});
+
+test("scope: scoring and actions only count what's included", () => {
+  const answers = { "lic-01": { answer: "no" }, "fsm-01": { answer: "yes" } };
+  const food = scopedSections(sections, scopeFor("food"), "W");
+  const s = scoreAudit(food, answers, "W");
+  assert.equal(s.criticalFails.length, 0, "licensing critical fail is outside a food audit");
+  assert.equal(buildActions(food, answers, "W", "2026-11-29").length, 0);
+  assert.equal(scopeLabel({ type: "food", sections: ["fsm", "kitchen", "allergens"], lawOnly: true }), "Food safety · legal checks only");
+  assert.equal(scopeLabel({ type: "custom", sections: ["bar", "cellar"], lawOnly: false }), "2 chosen sections");
+});

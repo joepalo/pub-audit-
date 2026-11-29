@@ -7,6 +7,7 @@ A front and back of house pub audit for England and Wales, built by Cellar Door 
 ## What it does
 
 - **119 checks across 15 sections**, from the street outside to the cellar, kitchen, fire safety and HR.
+- **Audit the whole site or just part of it.** Pick Full site, Front or Back of house, Food safety, Licensing and alcohol, Health, safety and fire, People and HR, Guest experience, Legal compliance, or choose your own sections. A "legal checks only" switch works with any of them, and you can change what's included part-way through without losing answers.
 - **The law and guidance behind every check.** Each one is marked as law or good practice, cites its source (Licensing Act 2003, the Fire Safety Order, food hygiene regulations, HSE guidance and others), and says what good looks like.
 - **England and Wales.** Choose the country and the audit adjusts. Wales adds the mandatory food hygiene rating display, the 65p minimum unit price and its workplace recycling rules. England adds voluntary hygiene rating display and Simpler Recycling.
 - **Scores** by section, by front and back of house, and overall. A failed **critical** item, such as a blocked fire exit or a fridge above 8°C, overrides the score, so a pub can't look "Good" while something dangerous is happening.
