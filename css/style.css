@@ -257,3 +257,4 @@ input, select, textarea { border-radius: 6px; }
 .r-table { background: transparent; }
 .r-table th { border-bottom: 2px solid var(--ink); }
 .alert { border-radius: 6px; }
+[hidden] { display: none !important; }

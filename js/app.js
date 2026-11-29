@@ -26,6 +26,10 @@ const pref = {
 };
 const isInstalled = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 // Ask the browser not to clear our storage under pressure (granted silently on many browsers).
+// Install: Android and desktop Chrome offer a prompt we can trigger; iPhone needs Share, then Add to Home Screen.
+let deferredInstall = null;
+window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferredInstall = e; });
+window.addEventListener("appinstalled", () => { deferredInstall = null; document.getElementById("installBtn")?.remove(); toast("Pub Audit is installed"); });
 const askPersist = () => navigator.storage?.persist?.().catch(() => {});
 const daysSince = (iso) => (iso ? Math.floor((Date.now() - new Date(iso).getTime()) / 86400000) : Infinity);
 const delta = (d) => (d == null ? "" : d === 0 ? '<span class="delta same">no change</span>' : `<span class="delta ${d > 0 ? "up" : "down"}">${d > 0 ? "+" : "−"}${Math.abs(d)}</span>`);
@@ -163,10 +167,29 @@ async function home() {
     <nav class="links">
       <a href="#/library">Law and guidance library</a>
       <a href="#/backup">Backup and restore</a>
+      ${isInstalled() ? "" : '<button class="link" id="installBtn">Install the app</button>'}
+      <a href="https://cellardoorhospitality.co.uk/privacy/">Privacy</a>
     </nav>
+    <section class="card" id="installHelp" hidden>
+      <h3>Install Pub Audit</h3>
+      <p class="small"><strong>iPhone or iPad:</strong> open this page in Safari, tap Share, then <strong>Add to Home Screen</strong>.</p>
+      <p class="small"><strong>Android:</strong> in Chrome, tap ⋮, then <strong>Install app</strong> or <strong>Add to Home screen</strong>.</p>
+      <p class="small muted">Once installed it opens like an app, works with no signal, and keeps your audits safer from browser clean-ups.</p>
+    </section>
     <p class="muted small">Guidance, not legal advice. Always check the premises licence conditions and local authority advice. Last reviewed ${LAST_REVIEWED}.</p>
     <div class="smallprint"><img src="img/wordmark-centred-on-light.svg" alt="Cellar Door Hospitality">Built from the other side of the bar</div>
   </main>`;
+  document.getElementById("installBtn")?.addEventListener("click", async () => {
+    if (deferredInstall) {
+      deferredInstall.prompt();
+      try { await deferredInstall.userChoice; } catch {}
+      deferredInstall = null;
+    } else {
+      const help = document.getElementById("installHelp");
+      help.hidden = !help.hidden;
+      if (!help.hidden) help.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  });
   document.getElementById("trySample")?.addEventListener("click", async () => {
     askPersist();
     const id = await createSamples(db, today());

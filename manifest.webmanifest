@@ -1,14 +1,75 @@
 {
   "name": "Pub Audit · Cellar Door Hospitality",
   "short_name": "Pub Audit",
-  "description": "Front and back of house pub audit with the law for England and Wales, photos and action plans.",
+  "description": "Front and back of house pub audits on your phone: 119 checks with the law for England and Wales, photos, scores, action plans and a printable report. Works offline; everything stays on your device.",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#F4ECDD",
   "theme_color": "#1C1F24",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "id": "/",
+  "scope": "./",
+  "lang": "en-GB",
+  "dir": "ltr",
+  "orientation": "portrait",
+  "categories": [
+    "business",
+    "productivity",
+    "utilities"
+  ],
+  "screenshots": [
+    {
+      "src": "screenshots/screenshot-1-home.webp",
+      "sizes": "1080x1920",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "Audit the pub on your phone"
+    },
+    {
+      "src": "screenshots/screenshot-2-section.webp",
+      "sizes": "1080x1920",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "Every check backed by the law"
+    },
+    {
+      "src": "screenshots/screenshot-3-overview.webp",
+      "sizes": "1080x1920",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "See what keeps coming back"
+    },
+    {
+      "src": "screenshots/screenshot-4-report.webp",
+      "sizes": "1080x1920",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "A report you can hand over"
+    }
   ]
 }
