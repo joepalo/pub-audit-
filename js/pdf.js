@@ -1,0 +1,356 @@
+// PDF reports, made on the device. Nothing is uploaded: jsPDF draws the file in
+// the browser, so it works offline too. The library (about 450 KB) only loads
+// the first time someone makes a PDF.
+
+const C = {
+  ink: [28, 31, 36], mustard: [242, 188, 66], muted: [90, 82, 70], line: [220, 207, 184],
+  bad: [196, 38, 26], warn: [138, 83, 0], ok: [44, 107, 69], pink: [140, 40, 82], paper: [244, 236, 221],
+};
+const A4 = { w: 210, h: 297, m: 16 };
+const FONT = "WorkSans", SLAB = "AlfaSlab";
+
+let libPromise, fontCache;
+
+function loadScript(src) {
+  return new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = src; s.onload = resolve; s.onerror = () => reject(new Error("Couldn't load the PDF maker. Check your connection and try again."));
+    document.head.appendChild(s);
+  });
+}
+
+async function lib() {
+  libPromise ||= (async () => {
+    if (!window.jspdf) await loadScript("vendor/jspdf.umd.min.js");
+    if (!window.jspdf.jsPDF.API.autoTable) await loadScript("vendor/jspdf.plugin.autotable.min.js");
+    return window.jspdf.jsPDF;
+  })().catch((e) => { libPromise = null; throw e; });
+  return libPromise;
+}
+
+async function fonts() {
+  if (fontCache) return fontCache;
+  const files = { "WorkSans-Regular.ttf": "fonts/pdf/WorkSans-Regular.ttf", "WorkSans-Bold.ttf": "fonts/pdf/WorkSans-Bold.ttf", "AlfaSlabOne-Regular.ttf": "fonts/pdf/AlfaSlabOne-Regular.ttf" };
+  const out = {};
+  for (const [name, url] of Object.entries(files)) {
+    const buf = new Uint8Array(await (await fetch(url)).arrayBuffer());
+    let bin = "";
+    for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+    out[name] = btoa(bin);
+  }
+  return (fontCache = out);
+}
+
+function addFonts(doc, f) {
+  doc.addFileToVFS("WorkSans-Regular.ttf", f["WorkSans-Regular.ttf"]); doc.addFont("WorkSans-Regular.ttf", FONT, "normal");
+  doc.addFileToVFS("WorkSans-Bold.ttf", f["WorkSans-Bold.ttf"]); doc.addFont("WorkSans-Bold.ttf", FONT, "bold");
+  doc.addFileToVFS("AlfaSlabOne-Regular.ttf", f["AlfaSlabOne-Regular.ttf"]); doc.addFont("AlfaSlabOne-Regular.ttf", SLAB, "normal");
+}
+
+// Draw an SVG (the wordmark) to a PNG so it can go in the PDF.
+function svgToPng(url, wPx) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const h = Math.round((img.naturalHeight / img.naturalWidth) * wPx) || Math.round(wPx / 4);
+      const c = document.createElement("canvas"); c.width = wPx; c.height = h;
+      c.getContext("2d").drawImage(img, 0, 0, wPx, h);
+      resolve({ data: c.toDataURL("image/png"), ratio: h / wPx });
+    };
+    img.onerror = () => resolve(null);
+    img.src = url;
+  });
+}
+
+// Photos are resized for the PDF so the file stays small enough to email.
+async function photoData(blob, max = 900) {
+  try {
+    const bmp = await createImageBitmap(blob);
+    const scale = Math.min(1, max / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
+    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+    return { data: c.toDataURL("image/jpeg", 0.72), ratio: c.height / c.width };
+  } catch { return null; }
+}
+
+// A small page-layout helper: tracks the cursor and starts new pages as needed.
+function layout(doc) {
+  const L = { y: A4.m, x: A4.m, w: A4.w - A4.m * 2 };
+  L.ensure = (h) => { if (L.y + h > A4.h - A4.m - 8) { doc.addPage(); L.y = A4.m; } };
+  L.text = (str, { size = 10, style = "normal", color = C.ink, font = FONT, gap = 1.6, indent = 0, width } = {}) => {
+    doc.setFont(font, style); doc.setFontSize(size); doc.setTextColor(...color);
+    const lines = doc.splitTextToSize(String(str ?? ""), (width ?? L.w) - indent);
+    const lh = size * 0.3528 * 1.32;
+    for (const line of lines) { L.ensure(lh); doc.text(line, L.x + indent, L.y + lh * 0.8); L.y += lh; }
+    L.y += gap;
+  };
+  L.rule = (color = C.ink, wgt = 0.6) => { doc.setDrawColor(...color); doc.setLineWidth(wgt); doc.line(L.x, L.y, L.x + L.w, L.y); L.y += 3; };
+  L.heading = (str) => { L.ensure(16); L.y += 3; L.text(str, { size: 13, style: "bold", gap: 0.5 }); L.rule(C.ink, 0.5); };
+  return L;
+}
+
+function stamp(doc, x, y, label, color) {
+  doc.setFont(FONT, "bold"); doc.setFontSize(7.5);
+  const w = doc.getTextWidth(label) + 4;
+  doc.setDrawColor(...color); doc.setLineWidth(0.4); doc.setTextColor(...color);
+  doc.roundedRect(x, y, w, 5, 0.6, 0.6);
+  doc.text(label, x + 2, y + 3.55);
+  return w;
+}
+
+function footer(doc, left) {
+  const n = doc.getNumberOfPages();
+  for (let i = 1; i <= n; i++) {
+    doc.setPage(i);
+    doc.setDrawColor(...C.line); doc.setLineWidth(0.3);
+    doc.line(A4.m, A4.h - 12, A4.w - A4.m, A4.h - 12);
+    doc.setFont(FONT, "normal"); doc.setFontSize(7.5); doc.setTextColor(...C.muted);
+    doc.text(left, A4.m, A4.h - 8);
+    doc.text(`Page ${i} of ${n}`, A4.w - A4.m, A4.h - 8, { align: "right" });
+  }
+}
+
+async function brandHeader(doc, L, kicker) {
+  // Hatch band: the brand's diagonal stripe, kept to one thin strip.
+  doc.setFillColor(...C.ink); doc.rect(0, 0, A4.w, 4, "F");
+  doc.setDrawColor(...C.mustard); doc.setLineWidth(1.1);
+  for (let x = -6; x < A4.w + 6; x += 3.2) doc.line(x, 4, x + 4, 0);
+  doc.setFillColor(...C.ink); doc.rect(0, 4, A4.w, 0.6, "F");
+  L.y = 12;
+  const logo = await svgToPng("img/wordmark-on-light.svg", 900);
+  if (logo) { const w = 46; doc.addImage(logo.data, "PNG", L.x, L.y, w, w * logo.ratio); }
+  doc.setFont(FONT, "bold"); doc.setFontSize(9); doc.setTextColor(...C.muted);
+  doc.text(kicker, A4.w - A4.m, L.y + 5, { align: "right" });
+  L.y += logo ? 46 * logo.ratio + 6 : 12;
+}
+
+const ANS = { yes: ["MET", C.ok], partial: ["PARTLY MET", C.warn], no: ["NOT MET", C.bad], na: ["N/A", C.muted] };
+const STATUS = { open: "Open", "in-progress": "In progress", done: "Done" };
+const PRIORITY = { now: "Immediately", week: "Within 7 days", month: "Within 30 days", custom: "Added" };
+
+// Audit report (mode "report") or just the action plan for the team (mode "actions").
+export async function auditPdf({ audit: a, secs, score: s, photos = [], prev, cmp, mode = "report", h }) {
+  const jsPDF = await lib();
+  const f = await fonts();
+  const doc = new jsPDF({ unit: "mm", format: "a4", compress: true });
+  addFonts(doc, f);
+  doc.setProperties({ title: `${mode === "actions" ? "Action plan" : "Pub Audit report"}: ${a.site}`, subject: h.scopeLabel(a.scope), creator: "Pub Audit by Cellar Door Hospitality" });
+  const L = layout(doc);
+  await brandHeader(doc, L, mode === "actions" ? "ACTION PLAN" : "PUB AUDIT REPORT");
+
+  L.text(a.site, { font: SLAB, size: 22, gap: 1 });
+  L.text(`${h.scopeLabel(a.scope)} audit`, { size: 11, style: "bold", gap: 0.6 });
+  L.text([h.fmtDate(a.date), h.NATION[a.nation], `Auditor: ${a.auditor || "—"}`, a.manager ? `Manager on duty: ${a.manager}` : ""].filter(Boolean).join("  ·  "), { size: 9.5, color: C.muted, gap: 3 });
+
+  const issues = a.actions.filter((x) => x.qid);
+  const legal = issues.filter((x) => x.kind === "law").length;
+  const gpCount = issues.length - legal;
+
+  if (mode === "report") {
+    // Score block
+    L.ensure(26);
+    const top = L.y;
+    doc.setDrawColor(...C.ink); doc.setLineWidth(0.6); doc.rect(L.x, top, L.w, 22);
+    doc.setFont(SLAB, "normal"); doc.setFontSize(26);
+    const crit = s.rating?.key === "critical";
+    doc.setTextColor(...(crit ? C.bad : C.ink));
+    doc.text(s.pct != null ? `${s.pct}%` : "—", L.x + 5, top + 14.5);
+    doc.setFont(FONT, "bold"); doc.setFontSize(12);
+    doc.text(s.rating?.label || "Not started", L.x + 42, top + 9.5);
+    doc.setFont(FONT, "normal"); doc.setFontSize(9); doc.setTextColor(...C.muted);
+    doc.text(`${s.answered} of ${s.total} checks answered${s.complete ? "" : " (not complete)"}`, L.x + 42, top + 15);
+    doc.text(`Issues: ${legal} legal requirement${legal === 1 ? "" : "s"}  ·  ${gpCount} good practice`, L.x + 42, top + 19.5);
+    L.y = top + 27;
+
+    if (s.criticalFails.length) {
+      L.ensure(14);
+      const y0 = L.y;
+      L.x += 4; L.w -= 8; L.y += 3;
+      L.text("Critical items not met: fix now", { size: 10.5, style: "bold", color: C.bad, gap: 1 });
+      for (const q of s.criticalFails) L.text(`•  ${q.q}`, { size: 9.5, gap: 0.6 });
+      L.x -= 4; L.w += 8; L.y += 2;
+      doc.setDrawColor(...C.bad); doc.setLineWidth(0.8); doc.line(L.x, y0, L.x, L.y);
+      L.y += 3;
+    }
+
+    if (cmp && prev) {
+      L.heading("Compared with the last audit");
+      const d = cmp.delta == null ? "" : cmp.delta === 0 ? " (no change)" : ` (${cmp.delta > 0 ? "+" : "−"}${Math.abs(cmp.delta)})`;
+      L.text(`Last audit ${h.fmtDate(prev.date)}: ${cmp.prevPct ?? "—"}%. Now ${cmp.pct ?? "—"}%${d}. ${cmp.fixed.length} fixed, ${cmp.repeat.length} repeat, ${cmp.newIssues.length} new.`, { size: 10 });
+      if (cmp.repeat.length) {
+        L.text("Repeat issues", { size: 9.5, style: "bold", gap: 0.6 });
+        for (const x of cmp.repeat) L.text(`•  ${x.q.q}  (${x.section})`, { size: 9, gap: 0.4 });
+        L.y += 1.5;
+      }
+    }
+
+    L.heading("Scores by section");
+    doc.autoTable({
+      startY: L.y, margin: { left: A4.m, right: A4.m, bottom: A4.m + 8 },
+      head: [["Section", "Area", "Score", "Answered"]],
+      body: [
+        ...s.bySection.map((x) => [x.title, x.area, `${x.pct != null ? x.pct + "%" : "—"}${cmp?.bySection[x.id]?.delta ? ` (${cmp.bySection[x.id].delta > 0 ? "+" : "−"}${Math.abs(cmp.bySection[x.id].delta)})` : ""}`, `${x.answered}/${x.total}`]),
+        ...h.AREAS.filter((ar) => s.byArea[ar]).map((ar) => [{ content: ar, styles: { fontStyle: "bold" } }, "", { content: s.byArea[ar].pct != null ? s.byArea[ar].pct + "%" : "—", styles: { fontStyle: "bold" } }, ""]),
+      ],
+      ...tableStyle([2, 3]), columnStyles: { 2: { halign: "right" }, 3: { halign: "right" } },
+    });
+    L.y = doc.lastAutoTable.finalY + 4;
+
+    // Findings: legal requirements first, then good practice, each in audit order.
+    const findings = [];
+    for (const sec of secs) for (const q of h.questionsFor(sec, a.nation)) {
+      const e = a.answers[q.id] || {};
+      const ph = photos.filter((p) => p.qid === q.id);
+      const issue = e.answer === "no" || e.answer === "partial";
+      if (issue || e.note || ph.length) findings.push({ sec, q, e, ph, issue });
+    }
+    findings.sort((x, y) => (y.issue - x.issue) || ((x.q.kind === "law" ? 0 : 1) - (y.q.kind === "law" ? 0 : 1)));
+    L.heading("Findings");
+    if (!findings.length) L.text("No issues recorded.", { color: C.muted });
+    for (const fnd of findings) {
+      L.ensure(22);
+      const [lab, col] = ANS[fnd.e.answer] || ["NOT ANSWERED", C.muted];
+      let x = L.x;
+      x += stamp(doc, x, L.y, lab, col) + 2;
+      x += stamp(doc, x, L.y, fnd.q.kind === "law" ? "LEGAL REQUIREMENT" : "GOOD PRACTICE", fnd.q.kind === "law" ? C.pink : C.muted) + 2;
+      if (fnd.q.critical) x += stamp(doc, x, L.y, "CRITICAL", C.bad) + 2;
+      doc.setFont(FONT, "normal"); doc.setFontSize(8); doc.setTextColor(...C.muted);
+      doc.text(fnd.sec.title, x + 1, L.y + 3.6);
+      L.y += 7;
+      L.text(fnd.q.q, { size: 10.5, style: "bold", gap: 0.6 });
+      L.text(fnd.q.ref, { size: 8, color: C.muted, gap: 1 });
+      if (fnd.e.note) L.text(fnd.e.note, { size: 9.5, gap: 1.2 });
+      if (fnd.ph.length) {
+        const pw = 52, gapX = 4;
+        let col = 0, rowH = 0;
+        for (const p of fnd.ph) {
+          const img = await photoData(p.blob);
+          if (!img) continue;
+          const ph = Math.min(pw * img.ratio, 60);
+          if (col === 0) L.ensure(ph + 2);
+          doc.addImage(img.data, "JPEG", L.x + col * (pw + gapX), L.y, ph / img.ratio, ph);
+          rowH = Math.max(rowH, ph);
+          if (++col === 3) { L.y += rowH + 3; col = 0; rowH = 0; }
+        }
+        if (col) L.y += rowH + 3;
+      }
+      doc.setDrawColor(...C.line); doc.setLineWidth(0.3); doc.line(L.x, L.y, L.x + L.w, L.y); L.y += 4;
+    }
+  } else {
+    L.text(`${issues.filter((x) => x.status !== "done").length + a.actions.filter((x) => !x.qid && x.status !== "done").length} open actions  ·  ${legal} legal requirement${legal === 1 ? "" : "s"}  ·  ${gpCount} good practice. Tick each one off when it's done.`, { size: 10, gap: 3 });
+  }
+
+  // Action plan (both modes)
+  L.heading("Action plan");
+  const rows = a.actions.map((x) => [
+    { content: PRIORITY[x.priority] || "", styles: { textColor: x.priority === "now" ? C.bad : x.priority === "week" ? C.warn : C.ink, fontStyle: x.priority === "now" ? "bold" : "normal" } },
+    { content: `${x.action || x.issue || ""}\n${x.section || ""}${x.kind ? ` · ${x.kind === "law" ? "Legal requirement" : "Good practice"}` : ""}` },
+    x.owner || "",
+    h.fmtDate(x.due) || "",
+    mode === "actions" ? (x.status === "done" ? "Done" : "") : STATUS[x.status] || "Open",
+  ]);
+  if (rows.length) {
+    doc.autoTable({
+      startY: L.y, margin: { left: A4.m, right: A4.m, bottom: A4.m + 8 },
+      head: [["When", "Action", "Owner", "Due", mode === "actions" ? "Done" : "Status"]],
+      body: rows, ...tableStyle(),
+      columnStyles: { 0: { cellWidth: 26 }, 2: { cellWidth: 26 }, 3: { cellWidth: 24 }, 4: { cellWidth: 18 } },
+      didDrawCell: (d) => {
+        if (mode === "actions" && d.section === "body" && d.column.index === 4 && !d.cell.raw) {
+          doc.setDrawColor(...C.ink); doc.setLineWidth(0.35); doc.rect(d.cell.x + 2.5, d.cell.y + 2.2, 4, 4);
+        }
+      },
+    });
+    L.y = doc.lastAutoTable.finalY + 6;
+  } else L.text("No actions.", { color: C.muted });
+
+  // Sign-off
+  L.ensure(24);
+  L.y += 4;
+  doc.setDrawColor(...C.ink); doc.setLineWidth(0.3);
+  const half = (L.w - 10) / 2;
+  for (const [i, label] of ["Auditor signature", "Manager signature"].entries()) {
+    const x = L.x + i * (half + 10);
+    doc.line(x, L.y + 10, x + half, L.y + 10);
+    doc.setFont(FONT, "normal"); doc.setFontSize(8.5); doc.setTextColor(...C.muted);
+    doc.text(`${label}                      Date`, x, L.y + 14.5);
+  }
+  L.y += 20;
+  L.text(`Guidance, not legal advice. Check the premises licence conditions and local authority advice. Question bank last reviewed ${h.LAST_REVIEWED}.`, { size: 8, color: C.muted });
+
+  footer(doc, `Pub Audit by Cellar Door Hospitality  ·  ${a.site}  ·  ${h.fmtDate(a.date)}`);
+  return doc.output("blob");
+}
+
+// Tronc payout sheet
+export async function troncPdf({ st, result: r, payBy, h }) {
+  const jsPDF = await lib();
+  const f = await fonts();
+  const doc = new jsPDF({ unit: "mm", format: "a4", compress: true });
+  addFonts(doc, f);
+  doc.setProperties({ title: "Tronc payout sheet", creator: "Pub Audit by Cellar Door Hospitality" });
+  const L = layout(doc);
+  await brandHeader(doc, L, "TRONC PAYOUT SHEET");
+  const money = (n) => "£" + Number(n || 0).toFixed(2);
+  L.text("Tronc payout sheet", { font: SLAB, size: 20, gap: 1 });
+  L.text(st.from || st.to ? `${st.from ? h.fmtDate(st.from) : "…"} to ${st.to ? h.fmtDate(st.to) : "…"}` : "Period not set", { size: 11, style: "bold", gap: 0.6 });
+  L.text(`Total ${money(r.total)}  (card ${money(st.card)}, cash ${money(st.cash)}, service charge ${money(st.service)})`, { size: 10, gap: 3 });
+  const inc = st.roles.filter((x) => x.included !== false), exc = st.roles.filter((x) => x.included === false);
+  L.text(`Rules: ${st.method === "hours" ? "shared by hours worked. Every hour counts the same." : `shared by hours worked × role weighting: ${inc.map((x) => `${x.name} ${Number(x.weight)}`).join(", ")}.`}${exc.length ? ` Not included: ${exc.map((x) => x.name).join(", ")}.` : ""}`, { size: 9.5, gap: 3 });
+  doc.autoTable({
+    startY: L.y, margin: { left: A4.m, right: A4.m, bottom: A4.m + 8 },
+    head: [["Name", "Role", "Hours", "Share", "Pay", "Per hour"]],
+    body: [
+      ...r.rows.map((x) => [x.name, x.role, String(x.hours), x.points ? `${Math.round(x.pct * 10) / 10}%` : "Not included", money(x.pay), x.perHour ? money(x.perHour) : "—"]),
+      [{ content: "Total", styles: { fontStyle: "bold" } }, "", String(r.rows.reduce((t, x) => t + (x.points ? x.hours : 0), 0)), "100%", { content: money(r.rows.reduce((t, x) => t + x.pay, 0)), styles: { fontStyle: "bold" } }, ""],
+    ],
+    ...tableStyle([2, 3, 4, 5]), columnStyles: { 2: { halign: "right" }, 3: { halign: "right" }, 4: { halign: "right" }, 5: { halign: "right" } },
+  });
+  L.y = doc.lastAutoTable.finalY + 5;
+  L.text("Rounded to the penny. Payouts add up to the total.", { size: 8.5, color: C.muted });
+  if (payBy) L.text(`Pay by ${h.fmtDate(payBy)} (the end of the month after the tips were received).`, { size: 10, style: "bold", gap: 6 });
+  L.ensure(20);
+  doc.setDrawColor(...C.ink); doc.setLineWidth(0.3);
+  const third = (L.w - 16) / 3;
+  ["Prepared by", "Checked by", "Date"].forEach((label, i) => {
+    const x = L.x + i * (third + 8);
+    doc.line(x, L.y + 10, x + third, L.y + 10);
+    doc.setFont(FONT, "normal"); doc.setFontSize(8.5); doc.setTextColor(...C.muted); doc.text(label, x, L.y + 14.5);
+  });
+  L.y += 22;
+  L.text("A calculator to help share tips fairly and show the working. It isn't tax, payroll or legal advice.", { size: 8, color: C.muted });
+  footer(doc, "Tronc payout sheet  ·  Pub Audit by Cellar Door Hospitality");
+  return doc.output("blob");
+}
+
+function tableStyle(right = []) {
+  return {
+    // Headings follow their column's alignment, so "Score" sits over the numbers.
+    didParseCell: (d) => { if (d.section === "head" && right.includes(d.column.index)) d.cell.styles.halign = "right"; },
+    theme: "plain",
+    styles: { font: FONT, fontSize: 9, textColor: C.ink, cellPadding: { top: 2, bottom: 2, left: 2, right: 2 }, lineColor: C.line, lineWidth: { bottom: 0.25 }, overflow: "linebreak" },
+    headStyles: { font: FONT, fontStyle: "bold", fontSize: 8, textColor: C.muted, lineColor: C.ink, lineWidth: { bottom: 0.5 } },
+  };
+}
+
+// Save or share the file. Share uses the phone's share sheet (email, WhatsApp, Files).
+export const canShareFiles = () => {
+  try { return !!navigator.canShare && navigator.canShare({ files: [new File([""], "t.pdf", { type: "application/pdf" })] }); } catch { return false; }
+};
+
+export async function deliver(blob, filename, how = "download") {
+  const file = new File([blob], filename, { type: "application/pdf" });
+  if (how === "share" && canShareFiles()) {
+    try { await navigator.share({ files: [file], title: filename.replace(/\.pdf$/, "") }); return "shared"; }
+    catch (e) { if (e?.name === "AbortError") return "cancelled"; }
+  }
+  const url = URL.createObjectURL(file);
+  const link = document.createElement("a");
+  link.href = url; link.download = filename;
+  document.body.appendChild(link); link.click(); link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  return "downloaded";
+}
+
+export const fileSafe = (s) => String(s || "audit").normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/&/g, "and").replace(/[^\w]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "audit";

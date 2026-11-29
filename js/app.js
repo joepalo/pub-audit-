@@ -3,6 +3,7 @@ import { scoreAudit, scoreSection, questionsFor, buildActions, actionSummary, AU
 import { createSamples } from "./sample.js";
 import * as db from "./db.js";
 import { toolsHome, gpView, troncView } from "./toolsui.js";
+import { auditPdf, deliver, canShareFiles, fileSafe } from "./pdf.js";
 
 const app = document.getElementById("app");
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -103,7 +104,30 @@ const routes = [
   [/^#\/tools\/gp$/, () => gpView(toolCtx())],
   [/^#\/tools\/tronc$/, () => troncView(toolCtx())],
 ];
-const toolCtx = () => ({ app, header, esc, toast, pref, fmtDate });
+const toolCtx = () => ({ app, header, esc, toast, pref, fmtDate, pdfButtons, wirePdfButtons });
+
+// "Download PDF" (and "Share" where the phone supports sharing files).
+function pdfButtons(label = "Download PDF") {
+  return `<div class="no-print row pdf-row">
+    <button class="btn" data-pdf="download">${label}</button>
+    ${canShareFiles() ? '<button class="btn secondary" data-pdf="share">Share</button>' : ""}
+    <button class="link" data-pdf="print">Print</button></div>`;
+}
+function wirePdfButtons(make, filename) {
+  app.querySelectorAll("[data-pdf]").forEach((b) => b.addEventListener("click", async () => {
+    if (b.dataset.pdf === "print") return window.print();
+    const all = app.querySelectorAll("[data-pdf]");
+    const was = b.textContent;
+    all.forEach((x) => (x.disabled = true));
+    b.textContent = "Making PDF…";
+    try {
+      const how = await deliver(await make(), filename(), b.dataset.pdf);
+      if (how === "downloaded") toast("PDF saved to your downloads");
+    } catch (e) { toast(e.message || "Couldn't make the PDF"); }
+    finally { b.textContent = was; all.forEach((x) => (x.disabled = false)); }
+  }));
+}
+const pdfHelpers = () => ({ scopeLabel, fmtDate, NATION, AREAS, LAST_REVIEWED, questionsFor });
 
 let firstRoute = true;
 let pendingToast = null; // shown after the next page has drawn, so navigation doesn't hide it
@@ -157,12 +181,22 @@ async function home() {
   <main>
     <section class="hero">
       <p class="kicker">Pub Audit · by Cellar Door</p>
-      <h2>Front and back of house audit</h2>
-      <p>${countQuestions()} checks across ${sections.length} sections. Audit the whole site or just one area, such as food safety or licensing, with the law for England and Wales, guidance, photos and an action plan. Everything is saved on this device.</p>
+      <h2>Free pub audits for independents and small operators.</h2>
+      <p class="hero-lead">Know what to check, what needs fixing first, and how to follow it up.</p>
+      <p class="small">${countQuestions()} checks for England and Wales, each marked as a legal requirement or good practice. Do the whole pub or just one area, add photos, and leave with an action plan for your team. Free, no account, and everything stays on your phone.</p>
       <div class="hero-actions"><a class="btn" href="#/new">Start a new audit</a>
       ${hasSample ? "" : '<button class="link" id="trySample">or try a sample audit</button>'}</div>
     </section>
     ${nudges.join("")}
+    ${real.length ? "" : `<section class="card how">
+      <h3>How it works</h3>
+      <ol>
+        <li><strong>Walk the pub.</strong> Answer each check Yes, Partly, No or N/A. Tap <em>Guidance and the law</em> if you're not sure, and add a photo.</li>
+        <li><strong>See what to fix first.</strong> Critical items come first, then legal requirements (within 7 days), then good practice (within 30 days).</li>
+        <li><strong>Hand it over.</strong> Give the action plan to your team as a PDF checklist, and audit again later to see what's improved.</li>
+      </ol>
+      <p class="small muted"><strong>Legal requirement</strong> means the law says you must. <strong>Good practice</strong> is what well-run pubs do, but it isn't the law.</p>
+    </section>`}
     <h3>Your audits</h3>
     ${rows || '<p class="muted">No audits yet. Start one above, or try the sample to see how it works.</p>'}
     ${hasSample ? '<p><button class="link danger" id="clearSample">Remove the sample audits</button></p>' : ""}
@@ -490,7 +524,7 @@ function questionCard(q, n, a, photos) {
   const entry = a.answers[q.id] || {};
   return `<article class="card q" data-answer="${entry.answer || ""}">
     <div class="tags">
-      <span class="tag ${q.kind}">${q.kind === "law" ? "Law" : "Good practice"}</span>
+      <span class="tag ${q.kind}">${q.kind === "law" ? "Legal requirement" : "Good practice"}</span>
       ${q.critical ? '<span class="tag critical">Critical</span>' : ""}
       ${q.nation !== "EW" ? `<span class="tag nation">${NATION[q.nation]} only</span>` : ""}
     </div>
@@ -531,7 +565,14 @@ async function actionsView(id) {
     </section>
     <div id="actList">${a.actions.map((x) => actionCard(x, prLabel)).join("") || '<p class="muted">No actions yet. Answer some checks first.</p>'}</div>
     <button class="btn secondary" id="addAct">Add your own action</button>
+    <h3>Give it to the team</h3>
+    <p class="muted small">A one-page checklist with owners, deadlines and a tick box for each action.</p>
+    ${pdfButtons("Download action plan PDF")}
   </main>`;
+  wirePdfButtons(() => {
+    const secs = secsFor(a);
+    return auditPdf({ audit: a, secs, score: scoreAudit(secs, a.answers, a.nation), mode: "actions", h: pdfHelpers() });
+  }, () => `${fileSafe(a.site)}-action-plan-${a.date}.pdf`);
 
   const list = document.getElementById("actList");
   list.addEventListener("input", (e) => {
@@ -598,7 +639,7 @@ async function reportView(id) {
   const label = { yes: "Yes", partial: "Partly", no: "No", na: "N/A" };
   app.innerHTML = `${header("Report", `#/audit/${a.id}`)}
   <main class="report">
-    <div class="no-print row"><button class="btn" onclick="window.print()">Print or save as PDF</button></div>
+    ${pdfButtons()}
     <section class="r-head">
       <div class="r-brand"><img src="img/wordmark-on-light.svg" alt="Cellar Door Hospitality"><span>Pub Audit report</span></div>
       <h2>${esc(a.site)}</h2>
@@ -619,7 +660,7 @@ async function reportView(id) {
     </table>
     <h3>Findings</h3>
     ${findings.length ? findings.map((f) => `<div class="finding">
-      <div class="f-top"><span class="ans ${f.e.answer || ""}">${label[f.e.answer] || "Not answered"}</span> <span class="muted small">${esc(f.sec.title)} · ${f.q.kind === "law" ? "Law" : "Good practice"}${f.q.critical ? " · Critical" : ""}</span></div>
+      <div class="f-top"><span class="ans ${f.e.answer || ""}">${label[f.e.answer] || "Not answered"}</span> <span class="muted small">${esc(f.sec.title)} · ${f.q.kind === "law" ? "Legal requirement" : "Good practice"}${f.q.critical ? " · Critical" : ""}</span></div>
       <p><strong>${esc(f.q.q)}</strong></p>
       <p class="muted small">${esc(f.q.ref)}</p>
       ${f.e.note ? `<p>${esc(f.e.note)}</p>` : ""}
@@ -636,6 +677,8 @@ async function reportView(id) {
     </section>
     <p class="muted small">Guidance, not legal advice. Check the premises licence conditions and local authority advice. Question bank last reviewed ${LAST_REVIEWED}.</p>
   </main>`;
+  wirePdfButtons(() => auditPdf({ audit: a, secs, score: s, photos, prev, cmp, mode: "report", h: pdfHelpers() }),
+    () => `${fileSafe(a.site)}-audit-${a.date}.pdf`);
 }
 
 // ───────────── Site history ─────────────
@@ -673,7 +716,7 @@ function library() {
     <p class="muted">Every check in the audit, with the law or guidance behind it. Laws apply in England and Wales unless marked.</p>
     ${sections.map((s) => `<details class="card lib"><summary><strong>${esc(s.title)}</strong> <span class="muted small">${esc(s.area)} · ${s.questions.length} checks</span></summary>
       ${s.questions.map((q) => `<div class="lib-q">
-        <div class="tags"><span class="tag ${q.kind}">${q.kind === "law" ? "Law" : "Good practice"}</span>${q.critical ? '<span class="tag critical">Critical</span>' : ""}${q.nation !== "EW" ? `<span class="tag nation">${NATION[q.nation]} only</span>` : ""}</div>
+        <div class="tags"><span class="tag ${q.kind}">${q.kind === "law" ? "Legal requirement" : "Good practice"}</span>${q.critical ? '<span class="tag critical">Critical</span>' : ""}${q.nation !== "EW" ? `<span class="tag nation">${NATION[q.nation]} only</span>` : ""}</div>
         <p><strong>${esc(q.q)}</strong></p><p class="small">${esc(q.guide)}</p><p class="muted small">${esc(q.ref)}</p></div>`).join("")}
     </details>`).join("")}
     <h3>Official sources</h3>

@@ -318,3 +318,9 @@ header.bar h1:focus:not(:focus-visible) { outline: none; }
 .report, .report .r-table { max-width: 100%; }
 .report .r-table { table-layout: auto; overflow-wrap: anywhere; }
 .report img { max-width: 100%; height: auto; }
+.pdf-row { align-items: center; margin: 4px 0 14px; }
+.pdf-row .link { flex: 0 0 auto; padding: 10px 6px; }
+.pdf-row .btn[disabled] { opacity: .7; cursor: progress; }
+.hero .hero-lead { font-size: 18px; font-weight: 600; margin: 6px 0 8px; }
+.how ol { margin: 6px 0 8px; padding-left: 20px; }
+.how li { margin: 6px 0; }

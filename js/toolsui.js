@@ -1,5 +1,6 @@
 // Tools: GP calculator and tronc calculator screens.
 // Everything is saved on this device (localStorage), like the audits.
+import { troncPdf } from "./pdf.js";
 import { gp, priceForTarget, drinkGp, DRINK_PRESETS, VAT_DEFAULT, splitTronc, payByDate, DEFAULT_ROLES, TRONC_CHECKS } from "./tools.js";
 
 const money = (n) => (n == null || isNaN(n) ? "—" : "£" + Number(n).toFixed(2));
@@ -237,7 +238,7 @@ export function troncView(ctx) {
       </form>
 
       <section class="card tronc-sheet" id="sheet" aria-live="polite"></section>
-      <div class="row no-print"><button class="btn" id="print">Print payout sheet</button></div>
+      ${ctx.pdfButtons("Download payout sheet PDF")}
 
       <section class="card no-print">
         <h3>Tipping law checklist</h3>
@@ -320,7 +321,9 @@ export function troncView(ctx) {
       persist(); render(); toast("Ready for a new period");
     });
     app.querySelectorAll("[data-check]").forEach((c) => c.addEventListener("change", () => { st.checks[c.dataset.check] = c.checked; persist(); }));
-    document.getElementById("print").addEventListener("click", () => window.print());
+    ctx.wirePdfButtons(
+      () => troncPdf({ st, result: splitTronc({ pot: pot(), people: st.people, roles: st.roles, method: st.method }), payBy: payByDate(st.to), h: { fmtDate } }),
+      () => `tronc-${st.to || st.from || new Date().toISOString().slice(0, 10)}.pdf`);
   };
 
   render();
