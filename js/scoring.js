@@ -1,0 +1,114 @@
+// Scoring and action plan logic. Pure functions, no browser APIs, so they can be tested.
+
+export const ANSWER_POINTS = { yes: 2, partial: 1, no: 0 };
+
+export const BANDS = [
+  { min: 90, key: "excellent", label: "Excellent" },
+  { min: 75, key: "good", label: "Good" },
+  { min: 60, key: "improve", label: "Needs improvement" },
+  { min: 0, key: "poor", label: "Poor" },
+];
+
+// Questions that apply to the audit's nation ("E" or "W").
+export function questionsFor(section, nation) {
+  return section.questions.filter((q) => q.nation === "EW" || q.nation === nation);
+}
+
+export function scoreSection(section, answers, nation) {
+  let got = 0, max = 0, answered = 0, total = 0;
+  const criticalFails = [];
+  for (const q of questionsFor(section, nation)) {
+    total++;
+    const a = answers[q.id]?.answer;
+    if (!a) continue;
+    answered++;
+    if (a === "na") continue;
+    got += ANSWER_POINTS[a];
+    max += 2;
+    if (q.critical && a === "no") criticalFails.push(q);
+  }
+  return { got, max, pct: max ? Math.round((got / max) * 100) : null, answered, total, criticalFails };
+}
+
+export function scoreAudit(sections, answers, nation) {
+  const bySection = sections.map((s) => ({ id: s.id, title: s.title, area: s.area, ...scoreSection(s, answers, nation) }));
+  const got = bySection.reduce((a, s) => a + s.got, 0);
+  const max = bySection.reduce((a, s) => a + s.max, 0);
+  const answered = bySection.reduce((a, s) => a + s.answered, 0);
+  const total = bySection.reduce((a, s) => a + s.total, 0);
+  const criticalFails = bySection.flatMap((s) => s.criticalFails);
+  const pct = max ? Math.round((got / max) * 100) : null;
+  const band = pct === null ? null : BANDS.find((b) => pct >= b.min);
+  // A failed critical item overrides the score: the pub isn't "Good" with a blocked fire exit.
+  const rating = criticalFails.length
+    ? { key: "critical", label: `Critical issue${criticalFails.length > 1 ? "s" : ""}: fix now` }
+    : band;
+  const byArea = {};
+  for (const s of bySection) {
+    const a = (byArea[s.area] ||= { got: 0, max: 0 });
+    a.got += s.got;
+    a.max += s.max;
+  }
+  for (const a of Object.values(byArea)) a.pct = a.max ? Math.round((a.got / a.max) * 100) : null;
+  return { pct, rating, bySection, byArea, criticalFails, answered, total, complete: answered === total };
+}
+
+// Default deadline in days, by how serious the item is.
+export function priorityFor(q, answer) {
+  if (q.critical && answer === "no") return { key: "now", label: "Immediately", days: 0 };
+  if (q.critical || q.kind === "law") return { key: "week", label: "Within 7 days", days: 7 };
+  return { key: "month", label: "Within 30 days", days: 30 };
+}
+
+const PRIORITY_ORDER = { now: 0, week: 1, month: 2, custom: 3 };
+
+function addDays(isoDate, days) {
+  const d = new Date(isoDate + "T12:00:00");
+  d.setDate(d.getDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+// Build the action plan from No and Partial answers, keeping any edits the
+// auditor has already made (owner, due date, status, wording).
+export function buildActions(sections, answers, nation, auditDate, existing = []) {
+  const keep = new Map(existing.filter((a) => a.qid).map((a) => [a.qid, a]));
+  const custom = existing.filter((a) => !a.qid);
+  const actions = [];
+  for (const s of sections) {
+    for (const q of questionsFor(s, nation)) {
+      const a = answers[q.id]?.answer;
+      if (a !== "no" && a !== "partial") continue;
+      const p = priorityFor(q, a);
+      const prev = keep.get(q.id);
+      actions.push({
+        id: prev?.id || `act-${q.id}`,
+        qid: q.id,
+        section: s.title,
+        issue: q.q,
+        answer: a,
+        kind: q.kind,
+        critical: q.critical,
+        priority: prev?.priority || p.key,
+        priorityLabel: p.label,
+        action: prev?.action ?? q.action,
+        owner: prev?.owner ?? "",
+        due: prev?.due ?? addDays(auditDate, p.days),
+        status: prev?.status ?? "open",
+        notes: prev?.notes ?? (answers[q.id]?.note || ""),
+      });
+    }
+  }
+  actions.push(...custom);
+  actions.sort((x, y) => (PRIORITY_ORDER[x.priority] ?? 9) - (PRIORITY_ORDER[y.priority] ?? 9) || String(x.due).localeCompare(String(y.due)));
+  return actions;
+}
+
+export function actionSummary(actions, today = new Date().toISOString().slice(0, 10)) {
+  const open = actions.filter((a) => a.status !== "done");
+  return {
+    total: actions.length,
+    done: actions.length - open.length,
+    open: open.length,
+    overdue: open.filter((a) => a.due && a.due < today).length,
+  };
+}

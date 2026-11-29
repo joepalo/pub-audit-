@@ -1,0 +1,455 @@
+import { sections, sources, LAST_REVIEWED } from "./questions.js";
+import { scoreAudit, scoreSection, questionsFor, buildActions, actionSummary } from "./scoring.js";
+import * as db from "./db.js";
+
+const app = document.getElementById("app");
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const today = () => new Date().toISOString().slice(0, 10);
+const fmtDate = (d) => (d ? new Date(d + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "");
+const NATION = { E: "England", W: "Wales" };
+const ANSWERS = [
+  { key: "yes", label: "Yes" },
+  { key: "partial", label: "Partly" },
+  { key: "no", label: "No" },
+  { key: "na", label: "N/A" },
+];
+
+let current = null; // the audit being edited
+let photoUrls = []; // object URLs to release on navigation
+let saveTimer = null;
+
+function toast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(t._h);
+  t._h = setTimeout(() => t.classList.remove("show"), 2200);
+}
+
+function queueSave() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async () => {
+    if (!current) return;
+    current.actions = buildActions(sections, current.answers, current.nation, current.date, current.actions);
+    await db.saveAudit(current);
+    const s = document.getElementById("saveState");
+    if (s) s.textContent = "Saved";
+  }, 400);
+  const s = document.getElementById("saveState");
+  if (s) s.textContent = "Saving…";
+}
+
+function releasePhotos() {
+  photoUrls.forEach((u) => URL.revokeObjectURL(u));
+  photoUrls = [];
+}
+const photoUrl = (blob) => { const u = URL.createObjectURL(blob); photoUrls.push(u); return u; };
+
+function ratingBadge(r, pct) {
+  if (!r) return '<span class="badge none">Not started</span>';
+  return `<span class="badge ${r.key}">${pct !== null && r.key !== "critical" ? pct + "% · " : ""}${esc(r.label)}</span>`;
+}
+
+function header(title, back) {
+  return `<header class="bar">
+    ${back ? `<a class="back" href="${back}" aria-label="Back">‹</a>` : '<span class="brand">CD</span>'}
+    <h1>${esc(title)}</h1>
+    <span id="saveState" class="save"></span>
+  </header>`;
+}
+
+// ───────────── Routes ─────────────
+const routes = [
+  [/^#?\/?$/, home],
+  [/^#\/new$/, newAudit],
+  [/^#\/audit\/([\w-]+)$/, overview],
+  [/^#\/audit\/([\w-]+)\/s\/([\w-]+)$/, sectionView],
+  [/^#\/audit\/([\w-]+)\/actions$/, actionsView],
+  [/^#\/audit\/([\w-]+)\/report$/, reportView],
+  [/^#\/library$/, library],
+  [/^#\/backup$/, backup],
+];
+
+async function router() {
+  releasePhotos();
+  document.getElementById("toast").classList.remove("show");
+  const h = location.hash || "#/";
+  for (const [re, fn] of routes) {
+    const m = h.match(re);
+    if (m) {
+      window.scrollTo(0, 0);
+      try { await fn(...m.slice(1)); } catch (e) { app.innerHTML = `${header("Something went wrong", "#/")}<main><p class="card">${esc(e.message)}</p></main>`; }
+      return;
+    }
+  }
+  location.hash = "#/";
+}
+
+async function loadAudit(id) {
+  if (current?.id !== id) current = await db.getAudit(id);
+  if (!current) throw new Error("That audit couldn't be found on this device.");
+  return current;
+}
+
+// ───────────── Home ─────────────
+async function home() {
+  current = null;
+  const audits = await db.listAudits();
+  const rows = audits.map((a) => {
+    const s = scoreAudit(sections, a.answers || {}, a.nation);
+    const acts = actionSummary(a.actions || []);
+    return `<a class="card audit-row" href="#/audit/${a.id}">
+      <div><strong>${esc(a.site)}</strong><div class="muted">${fmtDate(a.date)} · ${NATION[a.nation]} · ${esc(a.auditor || "")}</div></div>
+      <div class="right">${ratingBadge(s.rating, s.pct)}<div class="muted small">${s.answered}/${s.total} answered${acts.open ? ` · ${acts.open} open action${acts.open > 1 ? "s" : ""}` : ""}</div></div>
+    </a>`;
+  }).join("");
+  app.innerHTML = `${header("Pub Audit")}
+  <main>
+    <section class="hero">
+      <h2>Front and back of house audit</h2>
+      <p>${countQuestions()} checks across ${sections.length} sections, with the law for England and Wales, guidance, photos and an action plan. Everything is saved on this device.</p>
+      <a class="btn big" href="#/new">Start a new audit</a>
+    </section>
+    <h3>Your audits</h3>
+    ${rows || '<p class="muted">No audits yet. Start one above.</p>'}
+    <nav class="links">
+      <a href="#/library">Law and guidance library</a>
+      <a href="#/backup">Backup and restore</a>
+    </nav>
+    <p class="muted small">Guidance, not legal advice. Always check the premises licence conditions and local authority advice. Last reviewed ${LAST_REVIEWED}.</p>
+  </main>`;
+}
+
+function countQuestions(nation) {
+  return sections.reduce((n, s) => n + (nation ? questionsFor(s, nation).length : s.questions.length), 0);
+}
+
+// ───────────── New audit ─────────────
+function newAudit() {
+  app.innerHTML = `${header("New audit", "#/")}
+  <main>
+    <form class="card form" id="newForm">
+      <label>Pub or site name<input name="site" required placeholder="e.g. The Fox &amp; Lantern"></label>
+      <label>Auditor<input name="auditor" placeholder="Your name"></label>
+      <label>Date<input name="date" type="date" value="${today()}" required></label>
+      <label>Country (sets which laws apply)
+        <select name="nation"><option value="W">Wales</option><option value="E">England</option></select>
+      </label>
+      <label>Manager on duty<input name="manager" placeholder="Optional"></label>
+      <button class="btn big" type="submit">Start audit</button>
+    </form>
+  </main>`;
+  document.getElementById("newForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.target));
+    current = { id: db.uid("audit"), ...f, answers: {}, actions: [], created: Date.now() };
+    await db.saveAudit(current);
+    location.hash = `#/audit/${current.id}`;
+  });
+}
+
+// ───────────── Overview ─────────────
+async function overview(id) {
+  const a = await loadAudit(id);
+  const s = scoreAudit(sections, a.answers, a.nation);
+  const acts = actionSummary(a.actions || []);
+  const areas = ["Front of house", "Back of house"].map((area) => `
+    <h3>${area} ${s.byArea[area]?.pct != null ? `<span class="muted">· ${s.byArea[area].pct}%</span>` : ""}</h3>
+    ${s.bySection.filter((x) => x.area === area).map((x) => `
+      <a class="card section-row" href="#/audit/${a.id}/s/${x.id}">
+        <div><strong>${esc(x.title)}</strong><div class="progress"><span style="width:${Math.round((x.answered / x.total) * 100)}%"></span></div></div>
+        <div class="right">${x.pct != null ? `<span class="pct ${pctClass(x.pct)}">${x.pct}%</span>` : '<span class="muted small">—</span>'}
+        ${x.criticalFails.length ? '<span class="badge critical small">critical</span>' : ""}
+        <div class="muted small">${x.answered}/${x.total}</div></div>
+      </a>`).join("")}`).join("");
+  app.innerHTML = `${header(a.site, "#/")}
+  <main>
+    <section class="card summary">
+      <div>${ratingBadge(s.rating, s.pct)}</div>
+      <div class="muted">${fmtDate(a.date)} · ${NATION[a.nation]} · ${esc(a.auditor || "")}</div>
+      <div class="muted">${s.answered} of ${s.total} checks answered</div>
+      ${s.criticalFails.length ? `<div class="alert"><strong>Fix now (not met):</strong><ul>${s.criticalFails.map((q) => `<li>${esc(q.q)}</li>`).join("")}</ul></div>` : ""}
+      <div class="row">
+        <a class="btn" href="#/audit/${a.id}/actions">Action plan${acts.open ? ` (${acts.open})` : ""}</a>
+        <a class="btn secondary" href="#/audit/${a.id}/report">Report</a>
+      </div>
+    </section>
+    ${areas}
+    <button class="link danger" id="del">Delete this audit</button>
+  </main>`;
+  document.getElementById("del").addEventListener("click", (e) => confirmInline(e.target, "Delete this audit and its photos?", async () => {
+    await db.deleteAudit(a.id);
+    current = null;
+    location.hash = "#/";
+  }));
+}
+
+const pctClass = (p) => (p >= 90 ? "excellent" : p >= 75 ? "good" : p >= 60 ? "improve" : "poor");
+
+function confirmInline(btn, text, onYes) {
+  const box = document.createElement("div");
+  box.className = "card confirm";
+  box.innerHTML = `<p>${esc(text)}</p><button class="btn danger">Yes, delete</button> <button class="btn secondary">Cancel</button>`;
+  btn.replaceWith(box);
+  const [yes, no] = box.querySelectorAll("button");
+  yes.onclick = onYes;
+  no.onclick = () => box.replaceWith(btn);
+}
+
+// ───────────── Section ─────────────
+async function sectionView(id, sid) {
+  const a = await loadAudit(id);
+  const idx = sections.findIndex((s) => s.id === sid);
+  const sec = sections[idx];
+  if (!sec) throw new Error("Section not found.");
+  const photos = await db.listPhotos(a.id);
+  const qs = questionsFor(sec, a.nation);
+  const prev = sections[idx - 1], next = sections[idx + 1];
+  app.innerHTML = `${header(sec.title, `#/audit/${a.id}`)}
+  <main>
+    <p class="muted">${esc(sec.area)} · ${esc(sec.intro)}</p>
+    <div id="secScore" class="card slim"></div>
+    ${qs.map((q, i) => questionCard(q, i + 1, a, photos.filter((p) => p.qid === q.id))).join("")}
+    <nav class="pager">
+      ${prev ? `<a class="btn secondary" href="#/audit/${a.id}/s/${prev.id}">‹ ${esc(prev.title)}</a>` : "<span></span>"}
+      ${next ? `<a class="btn" href="#/audit/${a.id}/s/${next.id}">${esc(next.title)} ›</a>` : `<a class="btn" href="#/audit/${a.id}">Finish ›</a>`}
+    </nav>
+  </main>`;
+  updateSectionScore(sec, a);
+
+  app.querySelectorAll(".answers button").forEach((b) => b.addEventListener("click", () => {
+    const qid = b.dataset.q;
+    const entry = (a.answers[qid] ||= {});
+    entry.answer = entry.answer === b.dataset.a ? undefined : b.dataset.a;
+    if (!entry.answer) delete entry.answer;
+    b.parentElement.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x.dataset.a === entry.answer));
+    b.closest(".q").dataset.answer = entry.answer || "";
+    updateSectionScore(sec, a);
+    queueSave();
+  }));
+  app.querySelectorAll("textarea[data-q]").forEach((t) => t.addEventListener("input", () => {
+    (a.answers[t.dataset.q] ||= {}).note = t.value;
+    queueSave();
+  }));
+  app.querySelectorAll("input[type=file][data-q]").forEach((inp) => inp.addEventListener("change", async () => {
+    const qid = inp.dataset.q;
+    for (const file of inp.files) {
+      try {
+        const blob = await db.compressImage(file);
+        const p = { id: db.uid("photo"), auditId: a.id, qid, blob, created: Date.now() };
+        await db.savePhoto(p);
+        inp.closest(".q").querySelector(".thumbs").insertAdjacentHTML("beforeend", thumb(p));
+      } catch (e) { toast(e.message); }
+    }
+    inp.value = "";
+    toast("Photo saved");
+  }));
+  app.querySelector("main").addEventListener("click", async (e) => {
+    const del = e.target.closest("[data-del-photo]");
+    if (del) {
+      await db.deletePhoto(del.dataset.delPhoto);
+      del.closest(".thumb").remove();
+    }
+  });
+}
+
+function thumb(p) {
+  return `<span class="thumb"><img src="${photoUrl(p.blob)}" alt="Audit photo"><button type="button" data-del-photo="${p.id}" aria-label="Remove photo">×</button></span>`;
+}
+
+function questionCard(q, n, a, photos) {
+  const entry = a.answers[q.id] || {};
+  return `<article class="card q" data-answer="${entry.answer || ""}">
+    <div class="tags">
+      <span class="tag ${q.kind}">${q.kind === "law" ? "Law" : "Good practice"}</span>
+      ${q.critical ? '<span class="tag critical">Critical</span>' : ""}
+      ${q.nation !== "EW" ? `<span class="tag nation">${NATION[q.nation]} only</span>` : ""}
+    </div>
+    <h4><span class="n">${n}.</span> ${esc(q.q)}</h4>
+    <details><summary>Guidance and the law</summary>
+      <p><strong>What good looks like:</strong> ${esc(q.guide)}</p>
+      <p><strong>Source:</strong> ${esc(q.ref)}</p>
+      ${q.critical ? "<p><strong>Why it's critical:</strong> a No here is a serious legal or safety risk, so it should be fixed straight away.</p>" : ""}
+    </details>
+    <div class="answers">${ANSWERS.map((x) => `<button type="button" data-q="${q.id}" data-a="${x.key}" class="${x.key}${entry.answer === x.key ? " on" : ""}">${x.label}</button>`).join("")}</div>
+    <textarea data-q="${q.id}" rows="2" placeholder="Notes (what you saw, who you spoke to)">${esc(entry.note || "")}</textarea>
+    <div class="photo-row">
+      <label class="btn secondary small">Add photo<input type="file" accept="image/*" capture="environment" data-q="${q.id}" multiple hidden></label>
+      <span class="thumbs">${photos.map(thumb).join("")}</span>
+    </div>
+  </article>`;
+}
+
+function updateSectionScore(sec, a) {
+  const r = scoreSection(sec, a.answers, a.nation);
+  const el = document.getElementById("secScore");
+  if (el) el.innerHTML = `<span>${r.answered}/${r.total} answered</span>${r.pct != null ? `<span class="pct ${pctClass(r.pct)}">${r.pct}%</span>` : ""}${r.criticalFails.length ? '<span class="badge critical small">critical fail</span>' : ""}`;
+}
+
+// ───────────── Actions ─────────────
+async function actionsView(id) {
+  const a = await loadAudit(id);
+  a.actions = buildActions(sections, a.answers, a.nation, a.date, a.actions);
+  await db.saveAudit(a);
+  const sum = actionSummary(a.actions);
+  const prLabel = { now: "Immediately", week: "Within 7 days", month: "Within 30 days", custom: "Added" };
+  app.innerHTML = `${header("Action plan", `#/audit/${a.id}`)}
+  <main>
+    <section class="card summary">
+      <div><strong>${sum.open}</strong> open · <strong>${sum.done}</strong> done${sum.overdue ? ` · <span class="danger-text">${sum.overdue} overdue</span>` : ""}</div>
+      <p class="muted small">Every No or Partly answer becomes an action. Deadlines are set by risk: critical items now, legal items within 7 days, good practice within 30 days. Edit anything you like.</p>
+      <label class="inline"><input type="checkbox" id="hideDone"> Hide completed</label>
+    </section>
+    <div id="actList">${a.actions.map((x) => actionCard(x, prLabel)).join("") || '<p class="muted">No actions yet. Answer some checks first.</p>'}</div>
+    <button class="btn secondary" id="addAct">Add your own action</button>
+  </main>`;
+
+  const list = document.getElementById("actList");
+  list.addEventListener("input", (e) => {
+    const card = e.target.closest("[data-act]");
+    if (!card) return;
+    const act = a.actions.find((x) => x.id === card.dataset.act);
+    act[e.target.name] = e.target.value;
+    if (e.target.name === "status") card.dataset.status = e.target.value;
+    db.saveAudit(a);
+    const s = document.getElementById("saveState");
+    if (s) s.textContent = "Saved";
+  });
+  document.getElementById("hideDone").addEventListener("change", (e) => list.classList.toggle("hide-done", e.target.checked));
+  document.getElementById("addAct").addEventListener("click", async () => {
+    const act = { id: db.uid("act"), section: "Added by auditor", issue: "", action: "", owner: "", due: today(), status: "open", priority: "custom", notes: "" };
+    a.actions.push(act);
+    await db.saveAudit(a);
+    list.insertAdjacentHTML("beforeend", actionCard(act, prLabel));
+    list.lastElementChild.querySelector("textarea").focus();
+  });
+}
+
+function actionCard(x, prLabel) {
+  return `<article class="card act" data-act="${x.id}" data-status="${x.status}">
+    <div class="tags"><span class="tag pr-${x.priority}">${prLabel[x.priority] || ""}</span>${x.critical ? '<span class="tag critical">Critical</span>' : ""}<span class="muted small">${esc(x.section)}</span></div>
+    ${x.qid ? `<p class="issue">${x.answer === "no" ? "Not met" : "Partly met"}: ${esc(x.issue)}</p>` : `<label>Issue<input name="issue" value="${esc(x.issue)}"></label>`}
+    <label>Action<textarea name="action" rows="2">${esc(x.action)}</textarea></label>
+    <div class="grid3">
+      <label>Owner<input name="owner" value="${esc(x.owner)}" placeholder="Who"></label>
+      <label>Due<input name="due" type="date" value="${esc(x.due)}"></label>
+      <label>Status<select name="status">
+        ${["open", "in-progress", "done"].map((s) => `<option value="${s}" ${x.status === s ? "selected" : ""}>${s === "in-progress" ? "In progress" : s[0].toUpperCase() + s.slice(1)}</option>`).join("")}
+      </select></label>
+    </div>
+    <label>Notes<input name="notes" value="${esc(x.notes)}"></label>
+  </article>`;
+}
+
+// ───────────── Report ─────────────
+async function reportView(id) {
+  const a = await loadAudit(id);
+  a.actions = buildActions(sections, a.answers, a.nation, a.date, a.actions);
+  const s = scoreAudit(sections, a.answers, a.nation);
+  const photos = await db.listPhotos(a.id);
+  const findings = [];
+  for (const sec of sections) {
+    for (const q of questionsFor(sec, a.nation)) {
+      const e = a.answers[q.id];
+      if (!e?.answer || e.answer === "yes" || e.answer === "na") {
+        if (!photos.some((p) => p.qid === q.id) && !e?.note) continue;
+      }
+      findings.push({ sec, q, e: e || {}, photos: photos.filter((p) => p.qid === q.id) });
+    }
+  }
+  const label = { yes: "Yes", partial: "Partly", no: "No", na: "N/A" };
+  app.innerHTML = `${header("Report", `#/audit/${a.id}`)}
+  <main class="report">
+    <div class="no-print row"><button class="btn" onclick="window.print()">Print or save as PDF</button></div>
+    <section class="r-head">
+      <div class="r-brand">Cellar Door Hospitality · Pub Audit</div>
+      <h2>${esc(a.site)}</h2>
+      <p>${fmtDate(a.date)} · ${NATION[a.nation]} · Auditor: ${esc(a.auditor || "—")}${a.manager ? ` · Manager on duty: ${esc(a.manager)}` : ""}</p>
+      <div class="r-score">${ratingBadge(s.rating, s.pct)}</div>
+      <p class="muted">${s.answered} of ${s.total} checks answered${s.complete ? "" : " (audit not complete)"}</p>
+    </section>
+    ${s.criticalFails.length ? `<section class="alert"><strong>Critical items not met: fix now</strong><ul>${s.criticalFails.map((q) => `<li>${esc(q.q)}</li>`).join("")}</ul></section>` : ""}
+    <h3>Scores by section</h3>
+    <table class="r-table">
+      <tr><th>Section</th><th>Area</th><th class="num">Score</th><th class="num">Answered</th></tr>
+      ${s.bySection.map((x) => `<tr><td>${esc(x.title)}</td><td>${esc(x.area)}</td><td class="num">${x.pct != null ? x.pct + "%" : "—"}</td><td class="num">${x.answered}/${x.total}</td></tr>`).join("")}
+      <tr class="total"><td>Front of house</td><td></td><td class="num">${s.byArea["Front of house"]?.pct != null ? s.byArea["Front of house"].pct + "%" : "—"}</td><td></td></tr>
+      <tr class="total"><td>Back of house</td><td></td><td class="num">${s.byArea["Back of house"]?.pct != null ? s.byArea["Back of house"].pct + "%" : "—"}</td><td></td></tr>
+    </table>
+    <h3>Findings</h3>
+    ${findings.length ? findings.map((f) => `<div class="finding">
+      <div class="f-top"><span class="ans ${f.e.answer || ""}">${label[f.e.answer] || "Not answered"}</span> <span class="muted small">${esc(f.sec.title)} · ${f.q.kind === "law" ? "Law" : "Good practice"}${f.q.critical ? " · Critical" : ""}</span></div>
+      <p><strong>${esc(f.q.q)}</strong></p>
+      <p class="muted small">${esc(f.q.ref)}</p>
+      ${f.e.note ? `<p>${esc(f.e.note)}</p>` : ""}
+      ${f.photos.length ? `<div class="r-photos">${f.photos.map((p) => `<img src="${photoUrl(p.blob)}" alt="Photo">`).join("")}</div>` : ""}
+    </div>`).join("") : '<p class="muted">No issues recorded.</p>'}
+    <h3>Action plan</h3>
+    <table class="r-table">
+      <tr><th>Action</th><th>Owner</th><th>Due</th><th>Status</th></tr>
+      ${a.actions.map((x) => `<tr><td>${esc(x.action || x.issue)}<div class="muted small">${esc(x.section)}</div></td><td>${esc(x.owner || "—")}</td><td>${fmtDate(x.due)}</td><td>${x.status === "in-progress" ? "In progress" : x.status === "done" ? "Done" : "Open"}</td></tr>`).join("") || '<tr><td colspan="4" class="muted">No actions.</td></tr>'}
+    </table>
+    <section class="signoff">
+      <div>Auditor signature<span></span></div>
+      <div>Manager signature<span></span></div>
+    </section>
+    <p class="muted small">Guidance, not legal advice. Check the premises licence conditions and local authority advice. Question bank last reviewed ${LAST_REVIEWED}.</p>
+  </main>`;
+}
+
+// ───────────── Library ─────────────
+function library() {
+  app.innerHTML = `${header("Law and guidance", "#/")}
+  <main>
+    <p class="muted">Every check in the audit, with the law or guidance behind it. Laws apply in England and Wales unless marked.</p>
+    ${sections.map((s) => `<details class="card lib"><summary><strong>${esc(s.title)}</strong> <span class="muted small">${esc(s.area)} · ${s.questions.length} checks</span></summary>
+      ${s.questions.map((q) => `<div class="lib-q">
+        <div class="tags"><span class="tag ${q.kind}">${q.kind === "law" ? "Law" : "Good practice"}</span>${q.critical ? '<span class="tag critical">Critical</span>' : ""}${q.nation !== "EW" ? `<span class="tag nation">${NATION[q.nation]} only</span>` : ""}</div>
+        <p><strong>${esc(q.q)}</strong></p><p class="small">${esc(q.guide)}</p><p class="muted small">${esc(q.ref)}</p></div>`).join("")}
+    </details>`).join("")}
+    <h3>Official sources</h3>
+    <ul class="sources">${sources.map((x) => `<li><a href="${x.url}" target="_blank" rel="noopener">${esc(x.name)}</a></li>`).join("")}</ul>
+    <p class="muted small">Last reviewed ${LAST_REVIEWED}. This is guidance, not legal advice.</p>
+  </main>`;
+}
+
+// ───────────── Backup ─────────────
+function backup() {
+  app.innerHTML = `${header("Backup and restore", "#/")}
+  <main>
+    <section class="card">
+      <h3>Save a backup</h3>
+      <p class="muted">Audits and photos are stored only on this device. Download a backup file regularly, and use it to move audits to another device.</p>
+      <button class="btn" id="exp">Download backup</button>
+    </section>
+    <section class="card">
+      <h3>Restore from a backup</h3>
+      <p class="muted">Adds the audits from a backup file. Audits with the same ID are replaced.</p>
+      <label class="btn secondary">Choose backup file<input type="file" accept="application/json,.json" id="imp" hidden></label>
+    </section>
+  </main>`;
+  document.getElementById("exp").addEventListener("click", async () => {
+    const data = await db.exportAll();
+    const blob = new Blob([JSON.stringify(data)], { type: "application/json" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = `pub-audit-backup-${today()}.json`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 2000);
+    toast(`Backup of ${data.audits.length} audit(s) downloaded`);
+  });
+  document.getElementById("imp").addEventListener("change", async (e) => {
+    try {
+      const n = await db.importAll(JSON.parse(await e.target.files[0].text()));
+      toast(`Restored ${n} audit(s)`);
+      location.hash = "#/";
+    } catch (err) { toast(err.message); }
+  });
+}
+
+window.addEventListener("hashchange", router);
+router();
+
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
