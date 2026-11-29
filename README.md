@@ -43,3 +43,7 @@ Run the tests with Node 18 or newer: `npm test`. Run it locally with any static 
 This is guidance, not legal advice. Always check the premises licence conditions and local authority advice. The question bank was written from public sources only (legislation.gov.uk, the FSA, HSE, GOV.UK and gov.wales) and contains no data from any employer.
 
 © 2026 Joe Palombella, Cellar Door Hospitality. All rights reserved.
+
+## Brand
+
+Styled with the Cellar Door Hospitality identity ("Hatch"): Alfa Slab One and Work Sans (both SIL OFL, self-hosted in `fonts/` so it works offline), a mustard, pink, orange, ink and paper palette, the off-register shadow on primary buttons and the hatch stripes under the header. Status colours (green, amber, red) are kept separate from the brand colours.

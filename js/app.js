@@ -76,7 +76,7 @@ function ratingBadge(r, pct) {
 
 function header(title, back) {
   return `<header class="bar">
-    ${back ? `<a class="back" href="${back}" aria-label="Back">‹</a>` : '<span class="brand">CD</span>'}
+    ${back ? `<a class="back" href="${back}" aria-label="Back">‹</a>` : '<img class="brand" src="icon.svg" alt="Cellar Door Hospitality">'}
     <h1>${esc(title)}</h1>
     <span id="saveState" class="save"></span>
   </header>`;
@@ -143,6 +143,7 @@ async function home() {
   app.innerHTML = `${header("Pub Audit")}
   <main>
     <section class="hero">
+      <p class="kicker">Pub Audit · by Cellar Door</p>
       <h2>Front and back of house audit</h2>
       <p>${countQuestions()} checks across ${sections.length} sections. Audit the whole site or just one area, such as food safety or licensing, with the law for England and Wales, guidance, photos and an action plan. Everything is saved on this device.</p>
       <div class="row"><a class="btn big" href="#/new">Start a new audit</a>
@@ -164,6 +165,7 @@ async function home() {
       <a href="#/backup">Backup and restore</a>
     </nav>
     <p class="muted small">Guidance, not legal advice. Always check the premises licence conditions and local authority advice. Last reviewed ${LAST_REVIEWED}.</p>
+    <div class="smallprint"><img src="img/wordmark-on-light.svg" alt="Cellar Door Hospitality">Made in Wales by someone who's run the bar</div>
   </main>`;
   document.getElementById("trySample")?.addEventListener("click", async () => {
     askPersist();
@@ -535,7 +537,7 @@ async function reportView(id) {
   <main class="report">
     <div class="no-print row"><button class="btn" onclick="window.print()">Print or save as PDF</button></div>
     <section class="r-head">
-      <div class="r-brand">Cellar Door Hospitality · Pub Audit</div>
+      <div class="r-brand"><img src="img/wordmark-on-light.svg" alt="Cellar Door Hospitality"><span>Pub Audit report</span></div>
       <h2>${esc(a.site)}</h2>
       <p><strong>${esc(scopeLabel(a.scope))} audit</strong></p>
       <p>${fmtDate(a.date)} · ${NATION[a.nation]} · Auditor: ${esc(a.auditor || "—")}${a.manager ? ` · Manager on duty: ${esc(a.manager)}` : ""}</p>

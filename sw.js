@@ -1,9 +1,11 @@
 // Offline support: the app keeps working in a cellar with no signal.
-const CACHE = "pub-audit-v3";
+const CACHE = "pub-audit-v4";
 const SHELL = [
   "./", "index.html", "css/style.css",
   "js/app.js", "js/db.js", "js/scoring.js", "js/questions.js", "js/sample.js",
   "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png",
+  "img/wordmark-on-light.svg", "img/wordmark-on-dark.svg", "img/logo-main.svg",
+  "fonts/AlfaSlabOne-Regular.woff2", "fonts/WorkSans-Regular.woff2", "fonts/WorkSans-SemiBold.woff2", "fonts/WorkSans-Bold.woff2",
 ];
 
 self.addEventListener("install", (e) => {
