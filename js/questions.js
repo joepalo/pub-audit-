@@ -134,24 +134,6 @@ export const sections = [
         guide: "Screens on the right channel for the trading time, music at a level guests can talk over, fires lit when it's cold.", action: "Add entertainment and atmosphere to the opening checklist." },
     ],
   },
-  {
-    id: "experience", area: "Front of house", title: "Guest experience and standards",
-    intro: "Good practice that drives sales and reviews.",
-    questions: [
-      { id: "exp-01", q: "Guests are greeted within one minute of arriving", kind: "gp", ref: "Good practice", nation: "EW", critical: false,
-        guide: "Eye contact and a greeting even when the bar is busy.", action: "Coach the team on greeting standards; consider a host at peak times." },
-      { id: "exp-02", q: "Staff know the menu, specials and allergens and can make recommendations", kind: "gp", ref: "Good practice", nation: "EW", critical: false,
-        guide: "Pre-shift briefing on specials and 86'd items, and staff can suggest pairings.", action: "Start a daily pre-shift briefing." },
-      { id: "exp-03", q: "Food arrives within the target time and is checked at the table", kind: "gp", ref: "Good practice", nation: "EW", critical: false,
-        guide: "A ticket time target (for example 15 to 20 minutes for mains) and a two-minute check-back.", action: "Set ticket time targets and track them for a week." },
-      { id: "exp-04", q: "Staff are well presented, in uniform and with name badges", kind: "gp", ref: "Good practice", nation: "EW", critical: false,
-        guide: "A consistent uniform, clean and tidy.", action: "Remind staff of the uniform standard." },
-      { id: "exp-05", q: "Online reviews are replied to, and repeated issues have an action plan", kind: "gp", ref: "Good practice", nation: "EW", critical: false,
-        guide: "Reviews answered within a few days, with themes tracked monthly.", action: "Set up a weekly review response routine." },
-      { id: "exp-06", q: "Events and promotions are advertised clearly in the pub and online", kind: "gp", ref: "Good practice", nation: "EW", critical: false,
-        guide: "Current posters, an up-to-date social media page, no out-of-date promotions on display.", action: "Remove out-of-date promotional material and plan next month's events." },
-    ],
-  },
 
   // ───────────────────────── BACK OF HOUSE ─────────────────────────
   {
@@ -390,6 +372,137 @@ export const sections = [
         guide: "Wastage goes on the till or a wastage sheet straight away. A regular stocktake, with large variances investigated and acted on.", action: "Set up a wastage log and a regular stocktake schedule." },
     ],
   },
+  // ───────────────────────── GOOD PUB STANDARDS (guest experience) ─────────────────────────
+  {
+    id: "online", area: "Good Pub Standards", title: "Before they arrive",
+    intro: "The guest reaches the pub online before they reach the car park.",
+    questions: [
+      { id: "std-on-01", q: "Opening hours, food times, menus, links and event details are correct everywhere: Google, website, booking pages and social", kind: "std", ref: "Joe's Good Pub Guide (2026), chapter 2", nation: "EW", critical: false,
+        guide: "Search for the pub like a first-time guest once a month. Every listing agrees, holiday hours are updated early, and there are no dead links or expired offers.", action: "Do a search-to-seat walk this week and fix every wrong listing." },
+      { id: "std-on-02", q: "Access, parking and transport information is published, and it's true", kind: "std", ref: "Joe's Good Pub Guide (2026), chapter 2", nation: "EW", critical: false,
+        guide: "A guest can find out before travelling whether they can park, bring a pushchair or use the building comfortably, including honest limitations.", action: "Add accurate arrival and access information to the website and Google profile." },
+      { id: "std-on-03", q: "Boards, signs and online listings agree on today's offer", kind: "std", ref: "Joe's Good Pub Guide (2026), chapter 12", nation: "EW", critical: false,
+        guide: "The A-board, menus, website and social posts tell the same story. Nothing advertised that the pub can't deliver today.", action: "Check boards against listings at opening and correct whichever is wrong." },
+      { id: "std-on-04", q: "Social posts are local, current and show the pub as it really is", kind: "std", ref: "Joe's Good Pub Guide (2026), chapter 12", nation: "EW", critical: false,
+        guide: "Real people, products and moments from this week. Clear event details (what, when, price, booking). Expired stories and old pinned posts removed.", action: "Set a simple weekly posting rhythm and remove anything out of date." },
+    ],
+  },
+  {
+    id: "arrival", area: "Good Pub Standards", title: "The first five minutes",
+    intro: "The decision to stay and spend starts before the first order.",
+    questions: [
+      { id: "std-ar-01", q: "The frontage is postcard-ready from the road, pavement and car park, with evening lighting checked by eye", kind: "std", ref: "Joe's Good Pub Guide (2026), chapter 3", nation: "EW", critical: false,
+        guide: "Stand outside and look down, across and up: no weeds, litter or abandoned glasses, clean windows and signs, current menus, gutters and upper windows included.", action: "Add a postcard check to the opening walk." },
+      { id: "std-ar-02", q: "The arrival route works for everyone: wheelchairs, pushchairs, guests with limited mobility, first-time visitors", kind: "std", ref: "Joe's Good Pub Guide (2026), chapter 3", nation: "EW", critical: false,
+        guide: "The entrance is obvious, doors are manageable, there's somewhere to pause, and the team can see who's arriving.", action: "Walk the entrance with a pushchair or bag in hand and fix what gets in the way." },
+      { id: "std-ar-03", q: "The A-board has one clear, current message for this session, in the pub's own voice", kind: "std", ref: "Joe's Good Pub Guide (2026), chapter 3", nation: "EW", critical: false,
+        guide: "Cleaned before writing. Leads with what's genuinely good now: lunch, a fresh cask, the garden, tonight's match. Changed when the occasion changes.", action: "Rewrite the board for the next session and give it an owner." },
+    ],
+  },
+  {
+    id: "experience", area: "Good Pub Standards", title: "Service and the team",
+    intro: "Guests forgive a wait more readily than indifference.",
+    questions: [
+      { id: "exp-01", q: "Guests are greeted within one minute of arriving", kind: "std", ref: "Joe's Good Pub Guide (2026), chapter 5", nation: "EW", critical: false,
+        guide: "Eye contact and a greeting even when the bar is busy.", action: "Coach the team on greeting standards; consider a host at peak times." },
+      { id: "exp-02", q: "Staff know the menu, specials and allergens and can make recommendations", kind: "std", ref: "Joe's Good Pub Guide (2026), chapter 5", nation: "EW", critical: false,
+        guide: "Pre-shift briefing on specials and 86'd items, and staff can suggest pairings.", action: "Start a daily pre-shift briefing." },
+      { id: "exp-03", q: "Food arrives within the target time and is checked at the table", kind: "std", ref: "Joe's Good Pub Guide (2026), chapter 5", nation: "EW", critical: false,
+        guide: "A ticket time target (for example 15 to 20 minutes for mains) and a two-minute check-back.", action: "Set ticket time targets and track them for a week." },
+      { id: "exp-04", q: "Staff are well presented, in uniform and with name badges", kind: "std", ref: "Joe's Good Pub Guide (2026), chapter 5", nation: "EW", critical: false,
+        guide: "A consistent uniform, clean and tidy.", action: "Remind staff of the uniform standard." },
+      { id: "exp-05", q: "Online reviews are replied to, and repeated issues have an action plan", kind: "std", ref: "Joe's Good Pub Guide (2026), chapter 5", nation: "EW", critical: false,
+        guide: "Reviews answered within a few days, with themes tracked monthly.", action: "Set up a weekly review response routine." },
+      { id: "exp-06", q: "Events and promotions are advertised clearly in the pub and online", kind: "std", ref: "Joe's Good Pub Guide (2026), chapter 5", nation: "EW", critical: false,
+        guide: "Current posters, an up-to-date social media page, no out-of-date promotions on display.", action: "Remove out-of-date promotional material and plan next month's events." },
+    ],
+  },
+  {
+    id: "atmosphere", area: "Good Pub Standards", title: "Atmosphere and the session",
+    intro: "Atmosphere isn't installed at opening and left alone.",
+    questions: [
+      { id: "std-at-01", q: "The room is set for the session in front of you, and adjusted as it fills and empties", kind: "std", ref: "Joe's Good Pub Guide (2026), chapter 4", nation: "EW", critical: false,
+        guide: "Lunch, after work, family dinner and Friday night each feel different: light, music, pace, furniture and zoning changed on purpose.", action: "Agree what each main session should feel like and brief it at the start of shifts." },
+      { id: "std-at-02", q: "Music comes from a business-licensed service, suits the session, and conversation stays comfortable", kind: "std", ref: "Joe's Good Pub Guide (2026), chapter 4", nation: "EW", critical: false,
+        guide: "Not a personal Spotify. Volume checked from where guests sit, not behind the bar, and turned down or up as the room changes.", action: "Switch to a business music service and set volume by area." },
+      { id: "std-at-03", q: "Screens are on only when they have a purpose, with sound and sightlines planned", kind: "std", ref: "Joe's Good Pub Guide (2026), chapter 4", nation: "EW", critical: false,
+        guide: "A match has sound where people are watching it; elsewhere screens are off or muted so other guests aren't forced into it.", action: "Decide which screens run for which sessions." },
+      { id: "std-at-04", q: "After every peak, the room is reset for the next occasion", kind: "std", ref: "Joe's Good Pub Guide (2026), chapter 4", nation: "EW", critical: false,
+        guide: "Tables cleared and reset, glass collected, menus and condiments refreshed before the next guests sit down.", action: "Name an owner for the after-peak reset." },
+      { id: "std-at-05", q: "Fires, candles, blankets, flowers and water stations are clean, safe and kept topped up", kind: "std", ref: "Joe's Good Pub Guide (2026), chapter 4", nation: "EW", critical: false,
+        guide: "Seasonal touches add warmth only if they're maintained. A cold, dirty fireplace or an empty water station does the opposite.", action: "Add these details to the hourly floor walk." },
+    ],
+  },
+  {
+    id: "drinks", area: "Good Pub Standards", title: "A drink worth leaving home for",
+    intro: "The back bar gets attention; the drink quality earns the next round.",
+    questions: [
+      { id: "std-dr-01", q: "Draught is checked before sale, and a faulty drink is replaced, never sold through", kind: "std", ref: "Joe's Good Pub Guide (2026), chapter 6", nation: "EW", critical: false,
+        guide: "Cask and keg pulled through and tasted before opening, not tested on the first guest. A confident apology and a fresh pint when something's wrong.", action: "Add a taste check to opening and brief the team on replacing faults." },
+      { id: "std-dr-02", q: "Every serve looks right: correct, clean glass, consistent measures, garnish and presentation", kind: "std", ref: "Joe's Good Pub Guide (2026), chapter 6", nation: "EW", critical: false,
+        guide: "Branded glass where there is one, no chips or smells, recipes followed so the second one matches the first.", action: "Set out the perfect serve for the top ten drinks." },
+      { id: "std-dr-03", q: "No-and-low and adult soft drinks get a proper glass, garnish and place on the menu", kind: "std", ref: "Joe's Good Pub Guide (2026), chapter 6", nation: "EW", critical: false,
+        guide: "Alcohol-free choices feel like a choice, not a consolation, and the team can recommend one.", action: "Add a no-and-low section to the menu and train one perfect serve." },
+      { id: "std-dr-04", q: "The range is tight enough to stay fresh, with a local or seasonal hero the team can talk about", kind: "std", ref: "Joe's Good Pub Guide (2026), chapter 6", nation: "EW", critical: false,
+        guide: "Core favourites guests rely on, plus something with a story. Nothing kept on that sells too slowly to stay at its best.", action: "Review slow lines and choose one local product to champion." },
+      { id: "std-dr-05", q: "The back bar is set for the session: the right products easy to see, no clutter", kind: "std", ref: "Joe's Good Pub Guide (2026), chapter 6", nation: "EW", critical: false,
+        guide: "Busy sessions need speed and clear working space; quiet ones need interest and conversation.", action: "Reset the back bar before the next busy session." },
+    ],
+  },
+  {
+    id: "food", area: "Good Pub Standards", title: "Food with confidence",
+    intro: "A menu makes a promise the kitchen and floor team must keep.",
+    questions: [
+      { id: "std-fo-01", q: "Menus are clean, current and right for the daypart, with unavailable dishes removed or briefed", kind: "std", ref: "Joe's Good Pub Guide (2026), chapter 7", nation: "EW", critical: false,
+        guide: "No sticky or torn menus, no expired inserts, prices and sides clear, and the floor team knows what's off before the first order.", action: "Check menus at opening and brief availability in the session briefing." },
+      { id: "std-fo-02", q: "Food leaves the pass to specification: right portion, temperature, clean rims, correct plate", kind: "std", ref: "Joe's Good Pub Guide (2026), chapter 7", nation: "EW", critical: false,
+        guide: "Hot food on hot plates, cold on cold, a clear call at the pass, and the dietary request confirmed at the table.", action: "Agree a pass check and spot-check five plates a service." },
+      { id: "std-fo-03", q: "Tables, chairs, highchairs, condiments and touch points are cleaned between guests", kind: "std", ref: "Joe's Good Pub Guide (2026), chapter 9", nation: "EW", critical: false,
+        guide: "Wiped, not just cleared. Condiments full and clean, and only on the table when they suit the food.", action: "Add touch points to the table reset routine." },
+      { id: "std-fo-04", q: "Check-backs happen at a useful moment and problems are fixed straight away", kind: "std", ref: "Joe's Good Pub Guide (2026), chapter 7", nation: "EW", critical: false,
+        guide: "Two bites or two minutes in, by someone who can act on the answer, rather than a script nobody listens to.", action: "Brief the check-back and who can authorise a fix." },
+    ],
+  },
+  {
+    id: "belong", area: "Good Pub Standards", title: "Everyone belongs",
+    intro: "A guest shouldn't have to fight the building, the system or the team to use the pub.",
+    questions: [
+      { id: "std-be-01", q: "The accessible toilet is usable and uncluttered, and its emergency cord reaches the floor", kind: "std", ref: "Joe's Good Pub Guide (2026), chapter 8", nation: "EW", critical: false,
+        guide: "Never used as storage. The cord hangs free to the floor so someone who has fallen can reach it.", action: "Clear the accessible toilet and check the cord today." },
+      { id: "std-be-02", q: "Guests can order and pay without a smartphone", kind: "std", ref: "Joe's Good Pub Guide (2026), chapter 8", nation: "EW", critical: false,
+        guide: "QR codes and apps are a choice, with a clear human route for anyone who can't or doesn't want to use them.", action: "Make sure every QR point says how to order at the bar or table." },
+      { id: "std-be-03", q: "There are livelier and quieter places to sit, so families, solo guests and people who need calm can choose", kind: "std", ref: "Joe's Good Pub Guide (2026), chapter 8", nation: "EW", critical: false,
+        guide: "Zoning gives people options without treating anyone as a problem. Suitable seating doesn't separate a guest from their group.", action: "Map the pub's zones and agree which stays quieter at each session." },
+      { id: "std-be-04", q: "Families and dogs get clear, friendly expectations (where welcome)", kind: "std", ref: "Joe's Good Pub Guide (2026), chapter 10", nation: "EW", critical: false,
+        guide: "Signs and staff explain where children and dogs are welcome and until when, with water bowls placed away from walkways.", action: "Agree and display the house rules for families and dogs." },
+    ],
+  },
+  {
+    id: "garden", area: "Good Pub Standards", title: "The garden",
+    intro: "Outside space is another trading room. Mark N/A if you have none.",
+    questions: [
+      { id: "std-ga-01", q: "The garden is opened properly for the session and has a named owner", kind: "std", ref: "Joe's Good Pub Guide (2026), chapter 10", nation: "EW", critical: false,
+        guide: "Litter, glass and cigarette ends cleared, furniture and parasols clean and safe, service stations stocked, someone responsible for it.", action: "Add the garden to the opening walk and the shift roles." },
+      { id: "std-ga-02", q: "There's a weather plan: who watches the forecast, what opens, where cushions go, shade and water on hot days", kind: "std", ref: "Joe's Good Pub Guide (2026), chapter 10", nation: "EW", critical: false,
+        guide: "Decided before the weather arrives, not on the day.", action: "Write a one-page weather plan for the garden." },
+    ],
+  },
+  {
+    id: "return", area: "Good Pub Standards", title: "Reasons to return",
+    intro: "The goodbye, the review reply and the next invitation are part of the same visit.",
+    questions: [
+      { id: "std-re-01", q: "Events have a clear purpose and audience, and are reviewed for what they actually made", kind: "std", ref: "Joe's Good Pub Guide (2026), chapter 11", nation: "EW", critical: false,
+        guide: "Each event aims at a session or audience, and afterwards the team checks extra sales, guest mix and whether to run it again.", action: "Review the last three events against their purpose." },
+      { id: "std-re-02", q: "Private-hire enquiries get a quick, informed answer", kind: "std", ref: "Joe's Good Pub Guide (2026), chapter 11", nation: "EW", critical: false,
+        guide: "The team can explain capacity, access, food, deposits and finish times, and enquiries are answered the same day.", action: "Write a one-page hire sheet and give enquiries an owner." },
+      { id: "std-re-03", q: "Problems are owned and put right by whoever hears about them, and the cause is recorded", kind: "std", ref: "Joe's Good Pub Guide (2026), chapter 12", nation: "EW", critical: false,
+        guide: "Listen, acknowledge, act, give a realistic time, check back and thank the guest. Repeated causes are fixed, not just apologised for.", action: "Brief the service recovery steps and start a simple issues log." },
+      { id: "std-re-04", q: "The goodbye is warm and includes a specific invitation back", kind: "std", ref: "Joe's Good Pub Guide (2026), chapter 12", nation: "EW", critical: false,
+        guide: "Last glass cleared, thanks given, help with the next step, and a reason to return: the quiz, Sunday lunch, next week's match.", action: "Add a goodbye line to the briefing with this week's reason to return." },
+      { id: "std-re-05", q: "Each shift ends with a named action, an owner and a check-back date", kind: "std", ref: "Joe's Good Pub Guide (2026), chapter 13", nation: "EW", critical: false,
+        guide: "Standards become culture when they have an owner and a rhythm. A useful review ends with a visible change.", action: "Close every shift handover with one action, owner and date." },
+    ],
+  },
   // ───────────────────────── LETTING ROOMS (optional) ─────────────────────────
   {
     id: "rooms", area: "Letting rooms", title: "Letting rooms", optional: true,
@@ -415,7 +528,13 @@ export const sections = [
   },
 ];
 
-export const AREAS = ["Front of house", "Back of house", "Letting rooms"];
+export const AREAS = ["Front of house", "Back of house", "Good Pub Standards", "Letting rooms"];
+
+// Quick check: the handful of checks that most often go wrong on a walk-round
+// (hand basins, labelling, cross-contamination, pests, records, ice, cellar,
+// licence displays, training). Critical items are always included too.
+const QUICK = new Set(["kit-07", "bar-10", "sec-07", "kit-08", "kit-06", "kit-12", "kit-05", "kit-13", "kit-09", "all-04", "fsm-03", "kit-01", "fsm-07", "fsm-08", "bar-09", "bar-11", "cel-03", "lic-01", "lic-03", "fsm-04"]);
+for (const s of sections) for (const q of s.questions) if (QUICK.has(q.id)) q.quick = true;
 
 export const sources = [
   { name: "Licensing Act 2003", url: "https://www.legislation.gov.uk/ukpga/2003/17" },

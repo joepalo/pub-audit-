@@ -125,6 +125,8 @@ async function brandHeader(doc, L, kicker) {
   L.y += logo ? 46 * logo.ratio + 6 : 12;
 }
 
+const KLABEL = { law: "Legal requirement", gp: "Good practice", std: "Pub standard" };
+const KORDER = { law: 0, gp: 1, std: 2 };
 const ANS = { yes: ["MET", C.ok], partial: ["PARTLY MET", C.warn], no: ["NOT MET", C.bad], na: ["N/A", C.muted] };
 const STATUS = { open: "Open", "in-progress": "In progress", done: "Done" };
 const PRIORITY = { now: "Immediately", week: "Within 7 days", month: "Within 30 days", custom: "Added" };
@@ -145,7 +147,9 @@ export async function auditPdf({ audit: a, secs, score: s, photos = [], prev, cm
 
   const issues = a.actions.filter((x) => x.qid);
   const legal = issues.filter((x) => x.kind === "law").length;
-  const gpCount = issues.length - legal;
+  const stdCount = issues.filter((x) => x.kind === "std").length;
+  const gpCount = issues.length - legal - stdCount;
+  const counts = `${legal} legal requirement${legal === 1 ? "" : "s"}  ·  ${gpCount} good practice  ·  ${stdCount} pub standard${stdCount === 1 ? "" : "s"}`;
 
   if (mode === "report") {
     // Score block
@@ -160,7 +164,7 @@ export async function auditPdf({ audit: a, secs, score: s, photos = [], prev, cm
     doc.text(s.rating?.label || "Not started", L.x + 42, top + 9.5);
     doc.setFont(FONT, "normal"); doc.setFontSize(9); doc.setTextColor(...C.muted);
     doc.text(`${s.answered} of ${s.total} checks answered${s.complete ? "" : " (not complete)"}`, L.x + 42, top + 15);
-    doc.text(`Issues: ${legal} legal requirement${legal === 1 ? "" : "s"}  ·  ${gpCount} good practice`, L.x + 42, top + 19.5);
+    doc.text(`Issues: ${counts}`, L.x + 42, top + 19.5);
     L.y = top + 27;
 
     if (s.criticalFails.length) {
@@ -205,7 +209,7 @@ export async function auditPdf({ audit: a, secs, score: s, photos = [], prev, cm
       const issue = e.answer === "no" || e.answer === "partial";
       if (issue || e.note || ph.length) findings.push({ sec, q, e, ph, issue });
     }
-    findings.sort((x, y) => (y.issue - x.issue) || ((x.q.kind === "law" ? 0 : 1) - (y.q.kind === "law" ? 0 : 1)));
+    findings.sort((x, y) => (y.issue - x.issue) || ((KORDER[x.q.kind] ?? 3) - (KORDER[y.q.kind] ?? 3)));
     L.heading("Findings");
     if (!findings.length) L.text("No issues recorded.", { color: C.muted });
     for (const fnd of findings) {
@@ -213,7 +217,7 @@ export async function auditPdf({ audit: a, secs, score: s, photos = [], prev, cm
       const [lab, col] = ANS[fnd.e.answer] || ["NOT ANSWERED", C.muted];
       let x = L.x;
       x += stamp(doc, x, L.y, lab, col) + 2;
-      x += stamp(doc, x, L.y, fnd.q.kind === "law" ? "LEGAL REQUIREMENT" : "GOOD PRACTICE", fnd.q.kind === "law" ? C.pink : C.muted) + 2;
+      x += stamp(doc, x, L.y, KLABEL[fnd.q.kind].toUpperCase(), fnd.q.kind === "law" ? C.pink : fnd.q.kind === "std" ? C.warn : C.muted) + 2;
       if (fnd.q.critical) x += stamp(doc, x, L.y, "CRITICAL", C.bad) + 2;
       doc.setFont(FONT, "normal"); doc.setFontSize(8); doc.setTextColor(...C.muted);
       doc.text(fnd.sec.title, x + 1, L.y + 3.6);
@@ -238,14 +242,14 @@ export async function auditPdf({ audit: a, secs, score: s, photos = [], prev, cm
       doc.setDrawColor(...C.line); doc.setLineWidth(0.3); doc.line(L.x, L.y, L.x + L.w, L.y); L.y += 4;
     }
   } else {
-    L.text(`${issues.filter((x) => x.status !== "done").length + a.actions.filter((x) => !x.qid && x.status !== "done").length} open actions  ·  ${legal} legal requirement${legal === 1 ? "" : "s"}  ·  ${gpCount} good practice. Tick each one off when it's done.`, { size: 10, gap: 3 });
+    L.text(`${issues.filter((x) => x.status !== "done").length + a.actions.filter((x) => !x.qid && x.status !== "done").length} open actions  ·  ${counts}. Tick each one off when it's done.`, { size: 10, gap: 3 });
   }
 
   // Action plan (both modes)
   L.heading("Action plan");
   const rows = a.actions.map((x) => [
     { content: PRIORITY[x.priority] || "", styles: { textColor: x.priority === "now" ? C.bad : x.priority === "week" ? C.warn : C.ink, fontStyle: x.priority === "now" ? "bold" : "normal" } },
-    { content: `${x.action || x.issue || ""}\n${x.section || ""}${x.kind ? ` · ${x.kind === "law" ? "Legal requirement" : "Good practice"}` : ""}` },
+    { content: `${x.action || x.issue || ""}\n${x.section || ""}${x.kind ? ` · ${KLABEL[x.kind]}` : ""}` },
     x.owner || "",
     h.fmtDate(x.due) || "",
     mode === "actions" ? (x.status === "done" ? "Done" : "") : STATUS[x.status] || "Open",

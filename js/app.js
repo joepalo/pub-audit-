@@ -10,6 +10,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const today = () => new Date().toISOString().slice(0, 10);
 const fmtDate = (d) => (d ? new Date(d + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "");
 const NATION = { E: "England", W: "Wales" };
+const KIND_LABEL = { law: "Legal requirement", gp: "Good practice", std: "Pub standard" };
 const ANSWERS = [
   { key: "yes", label: "Yes" },
   { key: "partial", label: "Partly" },
@@ -183,7 +184,7 @@ async function home() {
       <p class="kicker">Pub Audit · by Cellar Door</p>
       <h2>Free pub audits for independents and small operators.</h2>
       <p class="hero-lead">Know what to check, what needs fixing first, and how to follow it up.</p>
-      <p class="small">${countQuestions()} checks for England and Wales, each marked as a legal requirement or good practice. Do the whole pub or just one area, add photos, and leave with an action plan for your team. Free, no account, and everything stays on your phone.</p>
+      <p class="small">${countQuestions()} checks for England and Wales, from the law to the welcome, each marked as a legal requirement, good practice or pub standard. Do the whole pub or just one area, add photos, and leave with an action plan for your team. Free, no account, and everything stays on your phone.</p>
       <div class="hero-actions"><a class="btn" href="#/new">Start a new audit</a>
       ${hasSample ? "" : '<button class="link" id="trySample">or try a sample audit</button>'}</div>
     </section>
@@ -195,7 +196,7 @@ async function home() {
         <li><strong>See what to fix first.</strong> Critical items come first, then legal requirements (within 7 days), then good practice (within 30 days).</li>
         <li><strong>Hand it over.</strong> Give the action plan to your team as a PDF checklist, and audit again later to see what's improved.</li>
       </ol>
-      <p class="small muted"><strong>Legal requirement</strong> means the law says you must. <strong>Good practice</strong> is what well-run pubs do, but it isn't the law.</p>
+      <p class="small muted">Every check has a label. <strong>Legal requirement</strong>: the law says you must. <strong>Good practice</strong>: what well-run pubs do to stay safe. <strong>Pub standard</strong>: what guests see, feel and remember, from the welcome to the goodbye.</p>
     </section>`}
     <h3>Your audits</h3>
     ${rows || '<p class="muted">No audits yet. Start one above, or try the sample to see how it works.</p>'}
@@ -524,7 +525,7 @@ function questionCard(q, n, a, photos) {
   const entry = a.answers[q.id] || {};
   return `<article class="card q" data-answer="${entry.answer || ""}">
     <div class="tags">
-      <span class="tag ${q.kind}">${q.kind === "law" ? "Legal requirement" : "Good practice"}</span>
+      <span class="tag ${q.kind}">${KIND_LABEL[q.kind]}</span>
       ${q.critical ? '<span class="tag critical">Critical</span>' : ""}
       ${q.nation !== "EW" ? `<span class="tag nation">${NATION[q.nation]} only</span>` : ""}
     </div>
@@ -660,7 +661,7 @@ async function reportView(id) {
     </table>
     <h3>Findings</h3>
     ${findings.length ? findings.map((f) => `<div class="finding">
-      <div class="f-top"><span class="ans ${f.e.answer || ""}">${label[f.e.answer] || "Not answered"}</span> <span class="muted small">${esc(f.sec.title)} · ${f.q.kind === "law" ? "Legal requirement" : "Good practice"}${f.q.critical ? " · Critical" : ""}</span></div>
+      <div class="f-top"><span class="ans ${f.e.answer || ""}">${label[f.e.answer] || "Not answered"}</span> <span class="muted small">${esc(f.sec.title)} · ${KIND_LABEL[f.q.kind]}${f.q.critical ? " · Critical" : ""}</span></div>
       <p><strong>${esc(f.q.q)}</strong></p>
       <p class="muted small">${esc(f.q.ref)}</p>
       ${f.e.note ? `<p>${esc(f.e.note)}</p>` : ""}
@@ -716,7 +717,7 @@ function library() {
     <p class="muted">Every check in the audit, with the law or guidance behind it. Laws apply in England and Wales unless marked.</p>
     ${sections.map((s) => `<details class="card lib"><summary><strong>${esc(s.title)}</strong> <span class="muted small">${esc(s.area)} · ${s.questions.length} checks</span></summary>
       ${s.questions.map((q) => `<div class="lib-q">
-        <div class="tags"><span class="tag ${q.kind}">${q.kind === "law" ? "Legal requirement" : "Good practice"}</span>${q.critical ? '<span class="tag critical">Critical</span>' : ""}${q.nation !== "EW" ? `<span class="tag nation">${NATION[q.nation]} only</span>` : ""}</div>
+        <div class="tags"><span class="tag ${q.kind}">${KIND_LABEL[q.kind]}</span>${q.critical ? '<span class="tag critical">Critical</span>' : ""}${q.nation !== "EW" ? `<span class="tag nation">${NATION[q.nation]} only</span>` : ""}</div>
         <p><strong>${esc(q.q)}</strong></p><p class="small">${esc(q.guide)}</p><p class="muted small">${esc(q.ref)}</p></div>`).join("")}
     </details>`).join("")}
     <h3>Official sources</h3>

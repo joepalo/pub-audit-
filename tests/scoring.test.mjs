@@ -11,7 +11,7 @@ test("question bank: ids are unique and every field is filled", () => {
     assert.ok(!ids.has(q.id), `duplicate id ${q.id}`);
     ids.add(q.id);
     for (const k of ["q", "kind", "ref", "nation", "guide", "action"]) assert.ok(q[k], `${q.id} missing ${k}`);
-    assert.ok(["law", "gp"].includes(q.kind), q.id);
+    assert.ok(["law", "gp", "std"].includes(q.kind), q.id);
     assert.ok(["EW", "E", "W"].includes(q.nation), q.id);
     assert.equal(typeof q.critical, "boolean", q.id);
     if (q.critical) assert.equal(q.kind, "law", `${q.id}: critical items should be legal requirements`);
@@ -192,4 +192,21 @@ test("actions: a less serious answer never loosens the deadline", () => {
   let acts = buildActions(sections, { [q.id]: { answer: "no" } }, "E", "2026-11-29");
   acts = buildActions(sections, { [q.id]: { answer: "partial" } }, "E", "2026-11-29", acts);
   assert.equal(acts[0].priority, "now"); assert.equal(acts[0].due, "2026-11-29");
+});
+
+test("scope: quick check is the killer questions plus every critical item", () => {
+  const secs = scopedSections(sections, scopeFor("quick"), "E");
+  const qs = secs.flatMap((s) => questionsFor(s, "E"));
+  const crit = sections.filter((s) => !s.optional).flatMap((s) => questionsFor(s, "E")).filter((q) => q.critical);
+  assert.ok(crit.every((c) => qs.some((q) => q.id === c.id)), "all critical items included");
+  assert.ok(qs.every((q) => q.quick || q.critical));
+  assert.ok(qs.length >= 25 && qs.length <= 45, `quick check size ${qs.length}`);
+});
+
+test("scope: Good Pub Standards are pub standards, and legal-only leaves them out", () => {
+  const g = scopedSections(sections, scopeFor("guest"), "E").flatMap((s) => s.questions);
+  assert.ok(g.length >= 30 && g.every((q) => q.kind === "std"));
+  const legal = scopedSections(sections, scopeFor("legal"), "E").flatMap((s) => s.questions);
+  assert.ok(!legal.some((q) => q.kind === "std"));
+  assert.equal(priorityFor(g[0], "no").key, "month");
 });
