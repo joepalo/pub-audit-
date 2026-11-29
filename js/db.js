@@ -110,12 +110,28 @@ export async function exportAll() {
 
 export async function importAll(json) {
   if (json?.app !== "pub-audit" || !Array.isArray(json.audits)) throw new Error("This isn't a Pub Audit backup file.");
-  let count = 0;
-  for (const a of json.audits) {
-    const { photos = [], ...audit } = a;
-    await tx("audits", "readwrite", (s) => s.put(audit));
-    for (const p of photos) await savePhoto({ id: p.id, auditId: audit.id, qid: p.qid, created: p.created, blob: await dataUrlToBlob(p.data) });
-    count++;
-  }
-  return count;
+  // Check every record and decode every photo first, so a bad file changes nothing.
+  const audits = [], photos = [];
+  json.audits.forEach((a, i) => {
+    const ok = a && typeof a === "object" && typeof a.id === "string" && a.id && typeof a.site === "string" && /^\d{4}-\d{2}-\d{2}$/.test(a.date || "");
+    if (!ok) throw new Error(`Backup not restored: audit ${i + 1} is damaged or incomplete. Nothing was changed.`);
+    const { photos: ps = [], ...audit } = a;
+    if (!Array.isArray(ps)) throw new Error(`Backup not restored: audit ${i + 1} has damaged photos. Nothing was changed.`);
+    audits.push(audit);
+    for (const p of ps) {
+      if (!p?.id || typeof p.data !== "string" || !p.data.startsWith("data:")) throw new Error(`Backup not restored: a photo in audit ${i + 1} is damaged. Nothing was changed.`);
+      photos.push({ id: p.id, auditId: audit.id, qid: p.qid, created: p.created, data: p.data });
+    }
+  });
+  for (const p of photos) p.blob = await dataUrlToBlob(p.data);
+  const db = await open();
+  await new Promise((resolve, reject) => {
+    const t = db.transaction(["audits", "photos"], "readwrite");
+    for (const a of audits) t.objectStore("audits").put(a);
+    for (const { data, ...p } of photos) t.objectStore("photos").put(p);
+    t.oncomplete = resolve;
+    t.onerror = () => reject(t.error || new Error("Restore failed. Nothing was changed."));
+    t.onabort = () => reject(t.error || new Error("Restore failed. Nothing was changed."));
+  });
+  return audits.length;
 }

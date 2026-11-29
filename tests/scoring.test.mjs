@@ -163,3 +163,33 @@ test("previous audit: same site, earlier, overlapping checks", () => {
   assert.equal(siteKey(" The  Fox "), "the fox");
   assert.equal(findPrevious(audits, cur, secs).id, "b");
 });
+
+test("actions: Partly then No on a critical check escalates to Immediately", () => {
+  const secs = sections;
+  const date = "2026-11-29";
+  const q = secs.flatMap((s) => s.questions).find((x) => x.critical);
+  let acts = buildActions(secs, { [q.id]: { answer: "partial" } }, "E", date);
+  const first = acts.find((x) => x.qid === q.id);
+  assert.equal(first.priority, "week");
+  acts = buildActions(secs, { [q.id]: { answer: "no" } }, "E", date, acts);
+  const now = acts.find((x) => x.qid === q.id);
+  assert.equal(now.priority, "now");
+  assert.equal(now.due, date, "deadline moves to the audit date");
+  assert.equal(now.id, first.id, "same action, edits kept");
+});
+
+test("actions: escalation keeps an earlier deadline the auditor set, and edits", () => {
+  const q = sections.flatMap((s) => s.questions).find((x) => x.critical);
+  let acts = buildActions(sections, { [q.id]: { answer: "partial" } }, "E", "2026-11-29");
+  acts[0].owner = "Sam"; acts[0].action = "Clear the exit"; acts[0].due = "2026-11-28";
+  acts = buildActions(sections, { [q.id]: { answer: "no" } }, "E", "2026-11-29", acts);
+  assert.equal(acts[0].priority, "now"); assert.equal(acts[0].due, "2026-11-28");
+  assert.equal(acts[0].owner, "Sam"); assert.equal(acts[0].action, "Clear the exit");
+});
+
+test("actions: a less serious answer never loosens the deadline", () => {
+  const q = sections.flatMap((s) => s.questions).find((x) => x.critical);
+  let acts = buildActions(sections, { [q.id]: { answer: "no" } }, "E", "2026-11-29");
+  acts = buildActions(sections, { [q.id]: { answer: "partial" } }, "E", "2026-11-29", acts);
+  assert.equal(acts[0].priority, "now"); assert.equal(acts[0].due, "2026-11-29");
+});

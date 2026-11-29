@@ -80,6 +80,12 @@ export function buildActions(sections, answers, nation, auditDate, existing = []
       if (a !== "no" && a !== "partial") continue;
       const p = priorityFor(q, a);
       const prev = keep.get(q.id);
+      // If the answer has become more serious (Partly to No on a critical check),
+      // the action is escalated: the more urgent priority wins, and the deadline
+      // moves forward unless the auditor had already set an earlier one.
+      const escalate = prev && (PRIORITY_ORDER[p.key] ?? 9) < (PRIORITY_ORDER[prev.priority] ?? 9);
+      const defaultDue = addDays(auditDate, p.days);
+      const due = !prev ? defaultDue : escalate ? (prev.due && prev.due < defaultDue ? prev.due : defaultDue) : prev.due ?? defaultDue;
       actions.push({
         id: prev?.id || `act-${q.id}`,
         qid: q.id,
@@ -88,11 +94,11 @@ export function buildActions(sections, answers, nation, auditDate, existing = []
         answer: a,
         kind: q.kind,
         critical: q.critical,
-        priority: prev?.priority || p.key,
+        priority: escalate ? p.key : prev?.priority || p.key,
         priorityLabel: p.label,
         action: prev?.action ?? q.action,
         owner: prev?.owner ?? "",
-        due: prev?.due ?? addDays(auditDate, p.days),
+        due,
         status: prev?.status ?? "open",
         notes: prev?.notes ?? (answers[q.id]?.note || ""),
       });

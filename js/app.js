@@ -82,8 +82,8 @@ function ratingBadge(r, pct) {
 function header(title, back) {
   return `<header class="bar">
     ${back ? `<a class="back" href="${back}" aria-label="Back">‹</a>` : '<img class="brand" src="icon.svg" alt="Cellar Door Hospitality">'}
-    <h1>${esc(title)}</h1>
-    <span id="saveState" class="save"></span>
+    <h1 tabindex="-1">${esc(title)}</h1>
+    <span id="saveState" class="save" role="status" aria-live="polite"></span>
   </header>`;
 }
 
@@ -105,6 +105,8 @@ const routes = [
 ];
 const toolCtx = () => ({ app, header, esc, toast, pref, fmtDate });
 
+let firstRoute = true;
+let pendingToast = null; // shown after the next page has drawn, so navigation doesn't hide it
 async function router() {
   releasePhotos();
   document.getElementById("toast").classList.remove("show");
@@ -114,6 +116,8 @@ async function router() {
     if (m) {
       window.scrollTo(0, 0);
       try { await fn(...m.slice(1)); } catch (e) { app.innerHTML = `${header("Something went wrong", "#/")}<main><p class="card">${esc(e.message)}</p></main>`; }
+      if (firstRoute) firstRoute = false; else app.querySelector("h1")?.focus({ preventScroll: true });
+      if (pendingToast) { toast(pendingToast); pendingToast = null; }
       return;
     }
   }
@@ -239,7 +243,11 @@ function newAudit() {
     e.preventDefault();
     const scope = readScope(e.target);
     if (!scope) return;
-    const { site, auditor, date, nation, manager } = Object.fromEntries(new FormData(e.target));
+    const f = Object.fromEntries(new FormData(e.target));
+    const [site, auditor, manager] = [f.site, f.auditor, f.manager].map((v) => String(v || "").trim().replace(/\s+/g, " "));
+    const { date, nation } = f;
+    if (!site) { toast("Enter the pub or site name"); e.target.site.value = ""; e.target.site.focus(); return; }
+    if (!scopeHasChecks(scope, nation)) return;
     current = { id: db.uid("audit"), site, auditor, date, nation, manager, scope, answers: {}, actions: [], created: Date.now() };
     await db.saveAudit(current);
     askPersist();
@@ -271,7 +279,15 @@ function readScope(form) {
     if (!picked.length) { toast("Choose at least one section"); return null; }
     return { type, sections: picked, lawOnly };
   }
+  if (type === "legal" && !lawOnly) return { ...scopeFor("full"), lawOnly: false };
   return { ...scopeFor(type), lawOnly };
+}
+
+// An audit must contain at least one check for its country.
+function scopeHasChecks(scope, nation) {
+  const ok = scopedSections(sections, scope, nation).some((s) => questionsFor(s, nation).length > 0);
+  if (!ok) toast("No checks in that selection. Add a section or turn off Legal checks only.");
+  return ok;
 }
 
 function wireScopePicker(form, nation) {
@@ -299,7 +315,12 @@ function wireScopePicker(form, nation) {
     form.querySelectorAll("input[name=sec]").forEach((c) => (c.checked = b.dataset.pick === "all"));
     count();
   }));
-  form.addEventListener("change", count);
+  form.addEventListener("change", (e) => {
+    if (e.target.name === "lawOnly" && !e.target.checked && form.querySelector("input[name=type]:checked")?.value === "legal") {
+      form.querySelector("input[name=type][value=full]").checked = true;
+    }
+    count();
+  });
   count();
 }
 
@@ -318,7 +339,7 @@ async function scopeView(id) {
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const scope = readScope(form);
-    if (!scope) return;
+    if (!scope || !scopeHasChecks(scope, a.nation)) return;
     a.scope = scope;
     rebuildActions(a);
     await db.saveAudit(a);
@@ -426,7 +447,7 @@ async function sectionView(id, sid) {
     const entry = (a.answers[qid] ||= {});
     entry.answer = entry.answer === b.dataset.a ? undefined : b.dataset.a;
     if (!entry.answer) delete entry.answer;
-    b.parentElement.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x.dataset.a === entry.answer));
+    b.parentElement.querySelectorAll("button").forEach((x) => { x.classList.toggle("on", x.dataset.a === entry.answer); x.setAttribute("aria-pressed", String(x.dataset.a === entry.answer)); });
     b.closest(".q").dataset.answer = entry.answer || "";
     updateSectionScore(sec, a);
     queueSave();
@@ -437,16 +458,20 @@ async function sectionView(id, sid) {
   }));
   app.querySelectorAll("input[type=file][data-q]").forEach((inp) => inp.addEventListener("change", async () => {
     const qid = inp.dataset.q;
+    let saved = 0, failed = 0;
     for (const file of inp.files) {
       try {
         const blob = await db.compressImage(file);
         const p = { id: db.uid("photo"), auditId: a.id, qid, blob, created: Date.now() };
         await db.savePhoto(p);
         inp.closest(".q").querySelector(".thumbs").insertAdjacentHTML("beforeend", thumb(p));
-      } catch (e) { toast(e.message); }
+        saved++;
+      } catch { failed++; }
     }
     inp.value = "";
-    toast("Photo saved");
+    toast(failed
+      ? `${saved ? `${saved} photo${saved > 1 ? "s" : ""} saved. ` : ""}${failed} file${failed > 1 ? "s" : ""} couldn't be read as a photo, so ${failed > 1 ? "they weren't" : "it wasn't"} saved.`
+      : saved > 1 ? `${saved} photos saved` : "Photo saved");
   }));
   app.querySelector("main").addEventListener("click", async (e) => {
     const del = e.target.closest("[data-del-photo]");
@@ -475,7 +500,7 @@ function questionCard(q, n, a, photos) {
       <p><strong>Source:</strong> ${esc(q.ref)}</p>
       ${q.critical ? "<p><strong>Why it's critical:</strong> a No here is a serious legal or safety risk, so it should be fixed straight away.</p>" : ""}
     </details>
-    <div class="answers">${ANSWERS.map((x) => `<button type="button" data-q="${q.id}" data-a="${x.key}" class="${x.key}${entry.answer === x.key ? " on" : ""}">${x.label}</button>`).join("")}</div>
+    <div class="answers">${ANSWERS.map((x) => `<button type="button" data-q="${q.id}" data-a="${x.key}" class="${x.key}${entry.answer === x.key ? " on" : ""}" aria-pressed="${entry.answer === x.key}">${x.label}</button>`).join("")}</div>
     <textarea data-q="${q.id}" rows="2" placeholder="Notes (what you saw, who you spoke to)">${esc(entry.note || "")}</textarea>
     <div class="photo-row">
       <label class="btn secondary small">Add photo<input type="file" accept="image/*" capture="environment" data-q="${q.id}" multiple hidden></label>
@@ -500,7 +525,7 @@ async function actionsView(id) {
   app.innerHTML = `${header("Action plan", `#/audit/${a.id}`)}
   <main>
     <section class="card summary">
-      <div><strong>${sum.open}</strong> open · <strong>${sum.done}</strong> done${sum.overdue ? ` · <span class="danger-text">${sum.overdue} overdue</span>` : ""}</div>
+      <div id="actTotals" aria-live="polite">${totalsHtml(sum)}</div>
       <p class="muted small">Every No or Partly answer becomes an action. Deadlines are set by risk: critical items now, legal items within 7 days, good practice within 30 days. Edit anything you like.</p>
       <label class="inline"><input type="checkbox" id="hideDone"> Hide completed</label>
     </section>
@@ -515,6 +540,7 @@ async function actionsView(id) {
     const act = a.actions.find((x) => x.id === card.dataset.act);
     act[e.target.name] = e.target.value;
     if (e.target.name === "status") card.dataset.status = e.target.value;
+    if (e.target.name === "status" || e.target.name === "due") document.getElementById("actTotals").innerHTML = totalsHtml(actionSummary(a.actions));
     db.saveAudit(a);
     const s = document.getElementById("saveState");
     if (s) s.textContent = "Saved";
@@ -524,9 +550,14 @@ async function actionsView(id) {
     const act = { id: db.uid("act"), section: "Added by auditor", issue: "", action: "", owner: "", due: today(), status: "open", priority: "custom", notes: "" };
     a.actions.push(act);
     await db.saveAudit(a);
+    document.getElementById("actTotals").innerHTML = totalsHtml(actionSummary(a.actions));
     list.insertAdjacentHTML("beforeend", actionCard(act, prLabel));
     list.lastElementChild.querySelector("textarea").focus();
   });
+}
+
+function totalsHtml(sum) {
+  return `<strong>${sum.open}</strong> open · <strong>${sum.done}</strong> done${sum.overdue ? ` · <span class="danger-text">${sum.overdue} overdue</span>` : ""}`;
 }
 
 function actionCard(x, prLabel) {
@@ -686,7 +717,7 @@ function backup() {
       if (t.gpItems) pref.set("gp-items", t.gpItems);
       if (t.gpState) pref.set("gp-state", t.gpState);
       if (t.tronc) pref.set("tronc", t.tronc);
-      toast(`Restored ${n} audit(s)`);
+      pendingToast = `Restored ${n} audit${n === 1 ? "" : "s"}`;
       location.hash = "#/";
     } catch (err) { toast(err.message); }
   });

@@ -424,7 +424,7 @@ export const sources = [
   { name: "Minimum unit pricing in Wales (gov.wales)", url: "https://www.gov.wales/minimum-unit-pricing-alcohol" },
   { name: "Food Hygiene Rating Scheme (GOV.UK)", url: "https://www.gov.uk/government/publications/food-hygiene-rating-scheme/food-hygiene-rating-scheme" },
   { name: "Safer Food, Better Business (FSA)", url: "https://www.food.gov.uk/business-guidance/safer-food-better-business" },
-  { name: "Chilling food correctly (FSA)", url: "https://www.food.gov.uk/business-guidance/chilling-food-correctly-in-your-business" },
+  { name: "Chilling and freezing: food hygiene for businesses (GOV.UK)", url: "https://www.gov.uk/food-hygiene-businesses/chilling-and-freezing" },
   { name: "Allergen guidance for food businesses (FSA)", url: "https://www.food.gov.uk/business-guidance/allergen-guidance-for-food-businesses" },
   { name: "PPDS labelling for restaurants, cafés and pubs (FSA)", url: "https://www.food.gov.uk/business-guidance/prepacked-for-direct-sale-ppds-allergen-labelling-changes-for-restaurants-cafes-and-pubs" },
   { name: "Regulatory Reform (Fire Safety) Order 2005", url: "https://www.legislation.gov.uk/uksi/2005/1541" },

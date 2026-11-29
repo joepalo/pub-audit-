@@ -307,3 +307,14 @@ main { overflow-x: clip; }
   .tronc-sheet { border: 0; padding: 0; }
   .tronc-sheet .sign { color: #000; }
 }
+
+/* ── QA fixes (Codex dry run, 29 Nov 2026) ──────────────────────── */
+/* Touch targets at least 44 × 44 */
+header.bar .back { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; margin: -6px 0 -6px -8px; padding: 0; }
+.thumb button::after { content: ""; position: absolute; inset: -11px; }
+/* Focus moves to the page title on navigation; no ring for that programmatic focus */
+header.bar h1:focus:not(:focus-visible) { outline: none; }
+/* Report fits a 320px screen */
+.report, .report .r-table { max-width: 100%; }
+.report .r-table { table-layout: auto; overflow-wrap: anywhere; }
+.report img { max-width: 100%; height: auto; }
