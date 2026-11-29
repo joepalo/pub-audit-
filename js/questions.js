@@ -370,6 +370,8 @@ export const sections = [
         guide: "Card machines checked regularly for signs of tampering, receipts don't show full card numbers, and no card numbers on paper.", action: "Add card machine checks to the opening routine." },
       { id: "sec-09", q: "Wastage is recorded every shift and stock is counted on a regular schedule, with differences looked into", kind: "gp", ref: "Good practice", nation: "EW", critical: false,
         guide: "Wastage goes on the till or a wastage sheet straight away. A regular stocktake, with large variances investigated and acted on.", action: "Set up a wastage log and a regular stocktake schedule." },
+      { id: "sec-10", q: "If the pub can hold 200 or more people, plans are ready for a terrorist incident: evacuate, move people inside to safety, lock down and communicate", kind: "gp", ref: "Terrorism (Protection of Premises) Act 2025 (Martyn's Law): not yet in force, expected no earlier than 2027", nation: "EW", critical: false,
+        guide: "Pubs that can hold 200 to 799 people will need simple public protection procedures and to notify the regulator once the Act starts. Under 200: no duty, but a plan is still sensible.", action: "Check your capacity and draft simple procedures using the ProtectUK guidance." },
     ],
   },
   // ───────────────────────── GOOD PUB STANDARDS (guest experience) ─────────────────────────
@@ -553,6 +555,7 @@ export const sources = [
   { name: "Right to work checks (GOV.UK)", url: "https://www.gov.uk/check-job-applicant-right-to-work" },
   { name: "Acrylamide legislation (FSA)", url: "https://www.food.gov.uk/business-guidance/acrylamide-legislation" },
   { name: "Calorie labelling in the out of home sector (GOV.UK)", url: "https://www.gov.uk/government/publications/calorie-labelling-in-the-out-of-home-sector/calorie-labelling-in-the-out-of-home-sector-implementation-guidance" },
+  { name: "Martyn's Law (Terrorism (Protection of Premises) Act 2025) guidance (GOV.UK)", url: "https://www.gov.uk/government/publications/the-terrorism-protection-of-premises-act-2025" },
   { name: "Immigration (Hotel Records) Order 1972", url: "https://www.legislation.gov.uk/uksi/1972/1689" },
   { name: "Tipping code of practice (GOV.UK)", url: "https://gov.uk/government/publications/distributing-tips-fairly-statutory-code-of-practice/code-of-practice-on-fair-and-transparent-distribution-of-tips-html-version" },
 ];
