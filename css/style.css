@@ -137,3 +137,35 @@ label.type:has(input:checked) { border-color: var(--brand-2); box-shadow: 0 0 0 
 .small-gap { gap: 16px; }
 .scope-line { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; margin: 8px 0 2px; }
 .scope-line a { font-size: 14px; }
+
+/* Sample, nudges, comparison, history */
+.row .btn.big { flex: 1 1 200px; }
+.tag.sample { background: #ece6ff; color: #4b3a99; vertical-align: middle; }
+.nudge { border-left: 4px solid var(--good); }
+.nudge.warn { border-left-color: var(--warn); }
+.nudge p { margin: 6px 0; }
+.data-note summary { cursor: pointer; }
+.data-note ul { padding-left: 18px; margin: 10px 0 0; }
+.data-note li { margin-bottom: 6px; }
+.delta { display: inline-block; font-size: 12px; font-weight: 700; margin-left: 6px; white-space: nowrap; }
+.delta.up { color: var(--ok); } .delta.down { color: var(--bad); } .delta.same { color: var(--muted); font-weight: 400; }
+.compare h3 { margin: 0 0 4px; }
+.cmp-score { font-size: 24px; font-weight: 700; margin: 8px 0; }
+.cmp-score .delta { font-size: 16px; }
+.cmp-counts { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-bottom: 8px; }
+.ok-text { color: var(--ok); }
+.compare details { margin-top: 8px; }
+.compare summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+.compare ul { padding-left: 18px; margin: 6px 0; }
+.compare ul.repeat li { color: var(--bad); }
+.compare ul.repeat li .muted { color: var(--muted); }
+svg.trend { width: 100%; height: auto; display: block; }
+svg.trend text { font-size: 11px; fill: var(--muted); }
+svg.trend text.v { fill: var(--ink); font-weight: 700; }
+svg.trend .grid { stroke: var(--line); }
+svg.trend .line { fill: none; stroke: var(--brand-2); stroke-width: 2.5; }
+svg.trend .dot { fill: var(--brand-2); } svg.trend .crit { fill: var(--bad); }
+.audit-row { flex-wrap: wrap; }
+.audit-row > div:first-child { flex: 1 1 170px; min-width: 0; }
+.audit-row .right { flex-shrink: 1; }
+.audit-row .right { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }

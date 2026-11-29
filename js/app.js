@@ -1,5 +1,6 @@
 import { sections, sources, LAST_REVIEWED } from "./questions.js";
-import { scoreAudit, scoreSection, questionsFor, buildActions, actionSummary, AUDIT_TYPES, scopeFor, scopedSections, scopeLabel } from "./scoring.js";
+import { scoreAudit, scoreSection, questionsFor, buildActions, actionSummary, AUDIT_TYPES, scopeFor, scopedSections, scopeLabel, findPrevious, compareAudits, siteKey } from "./scoring.js";
+import { createSamples } from "./sample.js";
 import * as db from "./db.js";
 
 const app = document.getElementById("app");
@@ -17,6 +18,17 @@ const ANSWERS = [
 let current = null; // the audit being edited
 // The sections this audit covers (all of them for older audits with no scope saved).
 const secsFor = (a) => scopedSections(sections, a.scope, a.nation);
+
+// Small settings kept in localStorage (can fail in some private modes, so guarded).
+const pref = {
+  get: (k) => { try { return localStorage.getItem("pub-audit:" + k); } catch { return null; } },
+  set: (k, v) => { try { localStorage.setItem("pub-audit:" + k, v); } catch {} },
+};
+const isInstalled = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+// Ask the browser not to clear our storage under pressure (granted silently on many browsers).
+const askPersist = () => navigator.storage?.persist?.().catch(() => {});
+const daysSince = (iso) => (iso ? Math.floor((Date.now() - new Date(iso).getTime()) / 86400000) : Infinity);
+const delta = (d) => (d == null ? "" : d === 0 ? '<span class="delta same">no change</span>' : `<span class="delta ${d > 0 ? "up" : "down"}">${d > 0 ? "▲" : "▼"} ${Math.abs(d)}</span>`);
 
 // Rebuild the action plan for the audit's current scope. Edits to actions from
 // sections taken out of scope are parked, so they return if the section comes back.
@@ -81,6 +93,7 @@ const routes = [
   [/^#\/audit\/([\w-]+)\/scope$/, scopeView],
   [/^#\/library$/, library],
   [/^#\/backup$/, backup],
+  [/^#\/site\/([^/]+)$/, history],
 ];
 
 async function router() {
@@ -107,12 +120,23 @@ async function loadAudit(id) {
 // ───────────── Home ─────────────
 async function home() {
   current = null;
-  const audits = await db.listAudits();
+  const audits = (await db.listAudits()).sort((x, y) => y.date.localeCompare(x.date) || (y.created || 0) - (x.created || 0));
+  const real = audits.filter((a) => !a.sample);
+  const hasSample = audits.some((a) => a.sample);
+  const backupDays = daysSince(pref.get("lastBackup"));
+  const nudges = [];
+  if (real.length && !isInstalled() && pref.get("hideInstall") !== "1") nudges.push(`<section class="card nudge" id="installNudge">
+      <strong>Add Pub Audit to your home screen</strong>
+      <p class="small">It opens like an app, works with no signal, and stops your phone clearing your audits if you don't use it for a while.</p>
+      <p class="small muted"><strong>iPhone:</strong> in Safari, tap Share, then Add to Home Screen. <strong>Android:</strong> in Chrome, tap ⋮, then Add to Home screen or Install app.</p>
+      <button class="link" id="hideInstall">Hide this</button></section>`);
+  if (real.length && backupDays > 30) nudges.push(`<section class="card nudge warn"><strong>${backupDays === Infinity ? "You haven't saved a backup yet" : `Last backup was ${backupDays} days ago`}</strong>
+      <p class="small">Your audits are only on this device. <a href="#/backup">Download a backup</a> to keep them safe.</p></section>`);
   const rows = audits.map((a) => {
     const s = scoreAudit(secsFor(a), a.answers || {}, a.nation);
     const acts = actionSummary(a.actions || []);
     return `<a class="card audit-row" href="#/audit/${a.id}">
-      <div><strong>${esc(a.site)}</strong><div class="muted">${esc(scopeLabel(a.scope))} · ${fmtDate(a.date)} · ${NATION[a.nation]}</div></div>
+      <div><strong>${esc(a.site)}</strong>${a.sample ? ' <span class="tag sample">Sample</span>' : ""}<div class="muted">${esc(scopeLabel(a.scope))} · ${fmtDate(a.date)} · ${NATION[a.nation]}</div></div>
       <div class="right">${ratingBadge(s.rating, s.pct)}<div class="muted small">${s.answered}/${s.total} answered${acts.open ? ` · ${acts.open} open action${acts.open > 1 ? "s" : ""}` : ""}</div></div>
     </a>`;
   }).join("");
@@ -121,16 +145,37 @@ async function home() {
     <section class="hero">
       <h2>Front and back of house audit</h2>
       <p>${countQuestions()} checks across ${sections.length} sections. Audit the whole site or just one area, such as food safety or licensing, with the law for England and Wales, guidance, photos and an action plan. Everything is saved on this device.</p>
-      <a class="btn big" href="#/new">Start a new audit</a>
+      <div class="row"><a class="btn big" href="#/new">Start a new audit</a>
+      ${hasSample ? "" : '<button class="btn big secondary" id="trySample">Try a sample audit</button>'}</div>
     </section>
+    ${nudges.join("")}
     <h3>Your audits</h3>
-    ${rows || '<p class="muted">No audits yet. Start one above.</p>'}
+    ${rows || '<p class="muted">No audits yet. Start one above, or try the sample to see how it works.</p>'}
+    ${hasSample ? '<p><button class="link danger" id="clearSample">Remove the sample audits</button></p>' : ""}
+    <details class="card data-note"><summary><strong>How your data is stored</strong></summary>
+      <ul class="small">
+        <li>Your audits, photos and action plans are saved <strong>only on this device</strong>, in this browser. Nothing is sent to a server, and nobody else can see them, including whoever runs this site.</li>
+        <li>There's no account and no sync. An audit done on your phone isn't on your laptop. Use <a href="#/backup">Backup and restore</a> to move audits between devices.</li>
+        <li>Clearing your browser data, or using private browsing, deletes them. On iPhone, Safari can clear sites you haven't used for a few weeks, so add Pub Audit to your home screen.</li>
+        <li>Download a backup regularly. It's one file you can keep in your email or cloud storage.</li>
+      </ul></details>
     <nav class="links">
       <a href="#/library">Law and guidance library</a>
       <a href="#/backup">Backup and restore</a>
     </nav>
     <p class="muted small">Guidance, not legal advice. Always check the premises licence conditions and local authority advice. Last reviewed ${LAST_REVIEWED}.</p>
   </main>`;
+  document.getElementById("trySample")?.addEventListener("click", async () => {
+    askPersist();
+    const id = await createSamples(db, today());
+    toast("Sample audits added. They're made up, so explore freely.");
+    location.hash = `#/audit/${id}`;
+  });
+  document.getElementById("clearSample")?.addEventListener("click", (e) => confirmInline(e.target, "Remove both sample audits and their photos?", async () => {
+    for (const a of audits.filter((x) => x.sample)) await db.deleteAudit(a.id);
+    router();
+  }));
+  document.getElementById("hideInstall")?.addEventListener("click", () => { pref.set("hideInstall", "1"); document.getElementById("installNudge").remove(); });
 }
 
 function countQuestions(nation) {
@@ -162,6 +207,7 @@ function newAudit() {
     const { site, auditor, date, nation, manager } = Object.fromEntries(new FormData(e.target));
     current = { id: db.uid("audit"), site, auditor, date, nation, manager, scope, answers: {}, actions: [], created: Date.now() };
     await db.saveAudit(current);
+    askPersist();
     location.hash = `#/audit/${current.id}`;
   });
 }
@@ -249,14 +295,19 @@ async function scopeView(id) {
 // ───────────── Overview ─────────────
 async function overview(id) {
   const a = await loadAudit(id);
-  const s = scoreAudit(secsFor(a), a.answers, a.nation);
+  const secs = secsFor(a);
+  const s = scoreAudit(secs, a.answers, a.nation);
   const acts = actionSummary(a.actions || []);
+  const all = await db.listAudits();
+  const prev = findPrevious(all, a, secs);
+  const cmp = prev ? compareAudits(secs, a, prev, a.nation) : null;
+  const siteCount = all.filter((b) => siteKey(b.site) === siteKey(a.site)).length;
   const areas = ["Front of house", "Back of house"].filter((area) => s.bySection.some((x) => x.area === area)).map((area) => `
     <h3>${area} ${s.byArea[area]?.pct != null ? `<span class="muted">· ${s.byArea[area].pct}%</span>` : ""}</h3>
     ${s.bySection.filter((x) => x.area === area).map((x) => `
       <a class="card section-row" href="#/audit/${a.id}/s/${x.id}">
         <div><strong>${esc(x.title)}</strong><div class="progress"><span style="width:${Math.round((x.answered / x.total) * 100)}%"></span></div></div>
-        <div class="right">${x.pct != null ? `<span class="pct ${pctClass(x.pct)}">${x.pct}%</span>` : '<span class="muted small">—</span>'}
+        <div class="right">${x.pct != null ? `<span class="pct ${pctClass(x.pct)}">${x.pct}%</span>` : '<span class="muted small">—</span>'}${cmp ? delta(cmp.bySection[x.id]?.delta) : ""}
         ${x.criticalFails.length ? '<span class="badge critical small">critical</span>' : ""}
         <div class="muted small">${x.answered}/${x.total}</div></div>
       </a>`).join("")}`).join("");
@@ -273,6 +324,8 @@ async function overview(id) {
         <a class="btn secondary" href="#/audit/${a.id}/report">Report</a>
       </div>
     </section>
+    ${cmp ? compareCard(cmp, prev) : ""}
+    ${siteCount > 1 ? `<p><a href="#/site/${encodeURIComponent(siteKey(a.site))}">All ${siteCount} audits for ${esc(a.site)} ›</a></p>` : ""}
     ${areas}
     <button class="link danger" id="del">Delete this audit</button>
   </main>`;
@@ -281,6 +334,23 @@ async function overview(id) {
     current = null;
     location.hash = "#/";
   }));
+}
+
+function compareCard(c, prev) {
+  const list = (items, cls) => items.length ? `<ul class="small ${cls}">${items.map((x) => `<li>${esc(x.q.q)} <span class="muted">· ${esc(x.section)}</span></li>`).join("")}</ul>` : "";
+  return `<section class="card compare">
+    <h3>Since the last audit</h3>
+    <p class="muted small">${fmtDate(prev.date)} · ${esc(scopeLabel(prev.scope))}. Each score covers the checks that audit answered.</p>
+    <div class="cmp-score"><span>${c.prevPct != null ? c.prevPct + "%" : "—"}</span> <span class="muted">→</span> <span>${c.pct != null ? c.pct + "%" : "—"}</span> ${delta(c.delta)}</div>
+    <div class="cmp-counts">
+      <span class="ok-text"><strong>${c.fixed.length}</strong> fixed</span>
+      <span class="danger-text"><strong>${c.repeat.length}</strong> repeat issue${c.repeat.length === 1 ? "" : "s"}</span>
+      <span><strong>${c.newIssues.length}</strong> new issue${c.newIssues.length === 1 ? "" : "s"}</span>
+    </div>
+    ${c.repeat.length ? `<details open><summary>Repeat issues: not fixed since last time</summary>${list(c.repeat, "repeat")}</details>` : ""}
+    ${c.newIssues.length ? `<details><summary>New issues</summary>${list(c.newIssues, "")}</details>` : ""}
+    ${c.fixed.length ? `<details><summary>Fixed since last time</summary>${list(c.fixed, "fixed")}</details>` : ""}
+  </section>`;
 }
 
 const pctClass = (p) => (p >= 90 ? "excellent" : p >= 75 ? "good" : p >= 60 ? "improve" : "poor");
@@ -448,6 +518,8 @@ async function reportView(id) {
   rebuildActions(a);
   const s = scoreAudit(secs, a.answers, a.nation);
   const photos = await db.listPhotos(a.id);
+  const prev = findPrevious(await db.listAudits(), a, secs);
+  const cmp = prev ? compareAudits(secs, a, prev, a.nation) : null;
   const findings = [];
   for (const sec of secs) {
     for (const q of questionsFor(sec, a.nation)) {
@@ -471,10 +543,13 @@ async function reportView(id) {
       <p class="muted">${s.answered} of ${s.total} checks answered${s.complete ? "" : " (audit not complete)"}</p>
     </section>
     ${s.criticalFails.length ? `<section class="alert"><strong>Critical items not met: fix now</strong><ul>${s.criticalFails.map((q) => `<li>${esc(q.q)}</li>`).join("")}</ul></section>` : ""}
+    ${cmp ? `<h3>Compared with the last audit</h3>
+    <p>Last audit ${fmtDate(prev.date)} (${esc(scopeLabel(prev.scope))}): ${cmp.prevPct ?? "—"}% → ${cmp.pct ?? "—"}% ${delta(cmp.delta)}. ${cmp.fixed.length} fixed, ${cmp.repeat.length} repeat, ${cmp.newIssues.length} new.</p>
+    ${cmp.repeat.length ? `<p><strong>Repeat issues</strong></p><ul>${cmp.repeat.map((x) => `<li>${esc(x.q.q)} <span class="muted small">· ${esc(x.section)}</span></li>`).join("")}</ul>` : ""}` : ""}
     <h3>Scores by section</h3>
     <table class="r-table">
       <tr><th>Section</th><th>Area</th><th class="num">Score</th><th class="num">Answered</th></tr>
-      ${s.bySection.map((x) => `<tr><td>${esc(x.title)}</td><td>${esc(x.area)}</td><td class="num">${x.pct != null ? x.pct + "%" : "—"}</td><td class="num">${x.answered}/${x.total}</td></tr>`).join("")}
+      ${s.bySection.map((x) => `<tr><td>${esc(x.title)}</td><td>${esc(x.area)}</td><td class="num">${x.pct != null ? x.pct + "%" : "—"}${cmp ? " " + delta(cmp.bySection[x.id]?.delta) : ""}</td><td class="num">${x.answered}/${x.total}</td></tr>`).join("")}
       ${["Front of house", "Back of house"].filter((ar) => s.byArea[ar]).map((ar) => `<tr class="total"><td>${ar}</td><td></td><td class="num">${s.byArea[ar].pct != null ? s.byArea[ar].pct + "%" : "—"}</td><td></td></tr>`).join("")}
     </table>
     <h3>Findings</h3>
@@ -495,6 +570,34 @@ async function reportView(id) {
       <div>Manager signature<span></span></div>
     </section>
     <p class="muted small">Guidance, not legal advice. Check the premises licence conditions and local authority advice. Question bank last reviewed ${LAST_REVIEWED}.</p>
+  </main>`;
+}
+
+// ───────────── Site history ─────────────
+async function history(key) {
+  key = decodeURIComponent(key);
+  const list = (await db.listAudits()).filter((a) => siteKey(a.site) === key)
+    .sort((x, y) => x.date.localeCompare(y.date) || (x.created || 0) - (y.created || 0));
+  if (!list.length) throw new Error("No audits found for that site.");
+  const rows = list.map((a) => ({ a, s: scoreAudit(secsFor(a), a.answers || {}, a.nation), open: actionSummary(a.actions || []).open }));
+  const pts = rows.filter((r) => r.s.pct != null);
+  const W = 340, H = 170, P = 34;
+  const x = (i) => (pts.length === 1 ? W / 2 : P + (i * (W - 2 * P)) / (pts.length - 1));
+  // Start the axis just below the lowest score so small changes are visible.
+  const lo = Math.max(0, Math.floor((Math.min(...pts.map((r) => r.s.pct), 100) - 10) / 10) * 10);
+  const y = (v) => H - P - ((v - lo) / (100 - lo)) * (H - 2 * P - 14);
+  const chart = pts.length ? `<svg class="trend" viewBox="0 0 ${W} ${H}" role="img" aria-label="Score over time">
+    ${[lo, Math.round((lo + 100) / 2), 100].map((v) => `<line x1="${P}" x2="${W - P}" y1="${y(v)}" y2="${y(v)}" class="grid"/><text x="${P - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`).join("")}
+    <polyline points="${pts.map((r, i) => `${x(i)},${y(r.s.pct)}`).join(" ")}" class="line"/>
+    ${pts.map((r, i) => `<circle cx="${x(i)}" cy="${y(r.s.pct)}" r="5" class="${r.s.criticalFails.length ? "crit" : "dot"}"/><text x="${x(i)}" y="${y(r.s.pct) - 10}" text-anchor="middle" class="v">${r.s.pct}%</text><text x="${x(i)}" y="${H - 8}" text-anchor="middle">${new Date(r.a.date + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</text>`).join("")}
+  </svg>` : "";
+  app.innerHTML = `${header(list[0].site, "#/")}
+  <main>
+    <section class="card"><h3>Score over time</h3>${chart}
+      <p class="muted small">Each score is for what that audit covered. A red dot means a critical item wasn't met.</p></section>
+    ${rows.slice().reverse().map((r) => `<a class="card audit-row" href="#/audit/${r.a.id}">
+      <div><strong>${fmtDate(r.a.date)}</strong><div class="muted">${esc(scopeLabel(r.a.scope))}</div></div>
+      <div class="right">${ratingBadge(r.s.rating, r.s.pct)}<div class="muted small">${r.s.answered}/${r.s.total} answered${r.open ? ` · ${r.open} open` : ""}</div></div></a>`).join("")}
   </main>`;
 }
 
@@ -537,6 +640,7 @@ function backup() {
     link.download = `pub-audit-backup-${today()}.json`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 2000);
+    pref.set("lastBackup", new Date().toISOString());
     toast(`Backup of ${data.audits.length} audit(s) downloaded`);
   });
   document.getElementById("imp").addEventListener("change", async (e) => {

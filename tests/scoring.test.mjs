@@ -121,3 +121,34 @@ test("scope: scoring and actions only count what's included", () => {
   assert.equal(scopeLabel({ type: "food", sections: ["fsm", "kitchen", "allergens"], lawOnly: true }), "Food safety · legal checks only");
   assert.equal(scopeLabel({ type: "custom", sections: ["bar", "cellar"], lawOnly: false }), "2 chosen sections");
 });
+
+import { compareAudits, findPrevious, siteKey } from "../js/scoring.js";
+
+test("compare: fixed, repeat and new issues, and the score change", () => {
+  const secs = scopedSections(sections, scopeFor("food"), "E");
+  const prev = { answers: { "fsm-03": { answer: "no" }, "kit-06": { answer: "partial" }, "kit-08": { answer: "yes" }, "fsm-04": { answer: "yes" } } };
+  const cur = { answers: { "fsm-03": { answer: "yes" }, "kit-06": { answer: "partial" }, "kit-08": { answer: "no" }, "fsm-04": { answer: "yes" } } };
+  const c = compareAudits(secs, cur, prev, "E");
+  assert.deepEqual(c.fixed.map((x) => x.q.id), ["fsm-03"]);
+  assert.deepEqual(c.repeat.map((x) => x.q.id), ["kit-06"]);
+  assert.deepEqual(c.newIssues.map((x) => x.q.id), ["kit-08"]);
+  assert.equal(c.prevPct, 63); // 5 of 8 points
+  assert.equal(c.pct, 63);
+  assert.equal(c.delta, 0);
+  assert.equal(c.bySection.fsm.delta, 50); // 2/4 → 4/4
+});
+
+test("previous audit: same site, earlier, overlapping checks", () => {
+  const secs = scopedSections(sections, scopeFor("food"), "E");
+  const cur = { id: "c", site: "The Fox  & Lantern ", date: "2026-11-29", nation: "E", answers: {} };
+  const audits = [
+    cur,
+    { id: "a", site: "the fox & lantern", date: "2026-10-01", answers: { "fsm-01": { answer: "yes" } } },
+    { id: "b", site: "The Fox & Lantern", date: "2026-11-01", answers: { "fsm-01": { answer: "no" } } },
+    { id: "d", site: "The Fox & Lantern", date: "2026-11-10", answers: { "lic-01": { answer: "yes" } } }, // licensing only: no overlap
+    { id: "e", site: "The Fox & Lantern", date: "2026-12-01", answers: { "fsm-01": { answer: "yes" } } }, // later
+    { id: "f", site: "Another Pub", date: "2026-11-20", answers: { "fsm-01": { answer: "yes" } } },
+  ];
+  assert.equal(siteKey(" The  Fox "), "the fox");
+  assert.equal(findPrevious(audits, cur, secs).id, "b");
+});

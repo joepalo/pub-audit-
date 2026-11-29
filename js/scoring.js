@@ -153,3 +153,47 @@ export function scopeLabel(scope) {
   if (sc.lawOnly && sc.type !== "legal") label += " · legal checks only";
   return label;
 }
+
+// ───────────── Comparing audits over time ─────────────
+export const siteKey = (site) => String(site || "").trim().toLowerCase().replace(/\s+/g, " ");
+
+const isIssue = (a) => a === "no" || a === "partial";
+
+// The most recent earlier audit of the same site that covers at least one of
+// the same checks, so the comparison is like for like.
+export function findPrevious(audits, audit, secs) {
+  const ids = new Set(secs.flatMap((s) => questionsFor(s, audit.nation).map((q) => q.id)));
+  const earlier = (b) => b.date < audit.date || (b.date === audit.date && (b.created || 0) < (audit.created || 0));
+  return audits
+    .filter((b) => b.id !== audit.id && siteKey(b.site) === siteKey(audit.site) && earlier(b))
+    .filter((b) => Object.entries(b.answers || {}).some(([id, e]) => ids.has(id) && e.answer && e.answer !== "na"))
+    .sort((x, y) => y.date.localeCompare(x.date) || (y.created || 0) - (x.created || 0))[0] || null;
+}
+
+// Compare two audits over the current audit's checks. Only checks answered in
+// both count towards fixed and repeat issues.
+export function compareAudits(secs, cur, prev, nation) {
+  const now = scoreAudit(secs, cur.answers || {}, nation);
+  const then = scoreAudit(secs, prev.answers || {}, nation);
+  const bySection = {};
+  for (const s of now.bySection) {
+    const p = then.bySection.find((x) => x.id === s.id);
+    bySection[s.id] = { cur: s.pct, prev: p?.pct ?? null, delta: s.pct != null && p?.pct != null ? s.pct - p.pct : null };
+  }
+  const fixed = [], repeat = [], newIssues = [];
+  for (const s of secs) {
+    for (const q of questionsFor(s, nation)) {
+      const c = cur.answers?.[q.id]?.answer, p = prev.answers?.[q.id]?.answer;
+      if (!c || !p) continue;
+      if (isIssue(p) && c === "yes") fixed.push({ q, section: s.title });
+      else if (isIssue(p) && isIssue(c)) repeat.push({ q, section: s.title, was: p, now: c });
+      else if (p === "yes" && isIssue(c)) newIssues.push({ q, section: s.title });
+    }
+  }
+  return {
+    prevPct: then.pct,
+    pct: now.pct,
+    delta: now.pct != null && then.pct != null ? now.pct - then.pct : null,
+    bySection, fixed, repeat, newIssues,
+  };
+}
