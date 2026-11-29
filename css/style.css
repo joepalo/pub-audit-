@@ -194,3 +194,66 @@ svg.trend .dot { fill: var(--brand-2); } svg.trend .crit { fill: var(--bad); }
 .smallprint img { display: block; height: 34px; margin: 0 auto 8px; }
 .links a { font-weight: 600; }
 @media print { .r-brand { border-image: none; border-bottom: 3px solid #1C1F24; } .hero::before { display: none; } }
+
+/* ── Calm inside (v2.1): printed-form styling, fewer effects ─────────────
+   Loud where people meet the brand (home hero, icon, report cover line);
+   calm where they work. No side stripes, no pastel pills, squarer corners,
+   ruled lists like a paper checklist, one offset shadow per screen. */
+:root { --r: 8px; }
+.card { border-radius: var(--r); }
+.card.slim { border-radius: var(--r); }
+h3 { padding-bottom: 6px; border-bottom: 2px solid var(--ink); }
+.compare h3, .lib h3 { border-bottom: 0; padding-bottom: 0; }
+
+/* Home hero: sentence case, no shadowed headline, one button */
+.hero { border-radius: 10px; padding: 30px 18px 18px; }
+.hero h2 { text-transform: none; text-shadow: none; font-size: 26px; line-height: 1.15; }
+.hero-actions { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: 14px; }
+.hero-actions .btn { padding: 12px 22px; font-size: 17px; }
+.hero .link { color: var(--ink); font-weight: 600; }
+
+/* Lists as ruled rows, not floating cards */
+a.card.section-row, a.card.audit-row { background: transparent; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; margin: 0; padding: 13px 2px; }
+a.card.section-row:hover, a.card.audit-row:hover { background: var(--card); }
+.progress { border-radius: 0; height: 4px; }
+
+/* Answered checks: a stamp, not a coloured side stripe */
+.q[data-answer] { border-left: 1px solid var(--line); }
+.q .tags { min-height: 22px; }
+.q[data-answer="no"] .tags::after, .q[data-answer="partial"] .tags::after, .q[data-answer="yes"] .tags::after, .q[data-answer="na"] .tags::after {
+  margin-left: auto; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+  border: 1.5px solid currentColor; border-radius: 3px; padding: 1px 6px; transform: rotate(-2deg); }
+.q[data-answer="no"] .tags::after { content: "Not met"; color: var(--bad); }
+.q[data-answer="partial"] .tags::after { content: "Partly met"; color: var(--warn); }
+.q[data-answer="yes"] .tags::after { content: "Met"; color: var(--ok); }
+.q[data-answer="na"] .tags::after { content: "N/A"; color: var(--muted); }
+
+/* Tags and badges: outlined stamps, not pastel pills */
+.tag { background: transparent !important; border: 1.5px solid currentColor; border-radius: 3px; padding: 1px 6px; letter-spacing: .08em; }
+.tag.gp, .tag.pr-month, .tag.pr-custom { color: var(--muted); }
+.tag.sample { color: var(--ink); background: var(--mustard) !important; border-color: var(--ink); }
+.badge { border-radius: 4px; }
+.summary .badge { box-shadow: none; border: 1.5px solid currentColor; }
+.ans { border-radius: 3px; }
+
+/* One offset shadow per screen: primary buttons only */
+label.type:has(input:checked) { box-shadow: none; border: 2px solid var(--ink); }
+.answers button { border-radius: var(--r); }
+.btn { border-radius: var(--r); }
+input, select, textarea { border-radius: 6px; }
+
+/* Notices: tinted panels, no side stripes */
+.nudge { border-left: 1px solid var(--line); background: var(--mustard-soft); }
+.nudge.warn { background: var(--warn-bg); }
+
+/* Report: a document, not a poster */
+.report .r-head { border-radius: 0; border: 0; border-top: 3px solid var(--ink); background: transparent; padding: 14px 0 6px; }
+.report .r-head h2 { font-family: var(--sans); font-weight: 700; font-size: 26px; }
+.r-brand { border-image: none; border-bottom: 0; padding-bottom: 6px; margin-bottom: 6px; }
+.r-brand img { height: 30px; }
+.report .finding { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; padding: 12px 0; }
+.report .alert { border-radius: 0; border-left: 0; border-top: 2px solid var(--bad); }
+.report .no-print .btn { width: auto; }
+.r-table { background: transparent; }
+.r-table th { border-bottom: 2px solid var(--ink); }
+.alert { border-radius: 6px; }

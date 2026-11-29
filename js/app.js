@@ -28,7 +28,7 @@ const isInstalled = () => matchMedia("(display-mode: standalone)").matches || na
 // Ask the browser not to clear our storage under pressure (granted silently on many browsers).
 const askPersist = () => navigator.storage?.persist?.().catch(() => {});
 const daysSince = (iso) => (iso ? Math.floor((Date.now() - new Date(iso).getTime()) / 86400000) : Infinity);
-const delta = (d) => (d == null ? "" : d === 0 ? '<span class="delta same">no change</span>' : `<span class="delta ${d > 0 ? "up" : "down"}">${d > 0 ? "▲" : "▼"} ${Math.abs(d)}</span>`);
+const delta = (d) => (d == null ? "" : d === 0 ? '<span class="delta same">no change</span>' : `<span class="delta ${d > 0 ? "up" : "down"}">${d > 0 ? "+" : "−"}${Math.abs(d)}</span>`);
 
 // Rebuild the action plan for the audit's current scope. Edits to actions from
 // sections taken out of scope are parked, so they return if the section comes back.
@@ -146,8 +146,8 @@ async function home() {
       <p class="kicker">Pub Audit · by Cellar Door</p>
       <h2>Front and back of house audit</h2>
       <p>${countQuestions()} checks across ${sections.length} sections. Audit the whole site or just one area, such as food safety or licensing, with the law for England and Wales, guidance, photos and an action plan. Everything is saved on this device.</p>
-      <div class="row"><a class="btn big" href="#/new">Start a new audit</a>
-      ${hasSample ? "" : '<button class="btn big secondary" id="trySample">Try a sample audit</button>'}</div>
+      <div class="hero-actions"><a class="btn" href="#/new">Start a new audit</a>
+      ${hasSample ? "" : '<button class="link" id="trySample">or try a sample audit</button>'}</div>
     </section>
     ${nudges.join("")}
     <h3>Your audits</h3>
@@ -343,7 +343,7 @@ function compareCard(c, prev) {
   return `<section class="card compare">
     <h3>Since the last audit</h3>
     <p class="muted small">${fmtDate(prev.date)} · ${esc(scopeLabel(prev.scope))}. Each score covers the checks that audit answered.</p>
-    <div class="cmp-score"><span>${c.prevPct != null ? c.prevPct + "%" : "—"}</span> <span class="muted">→</span> <span>${c.pct != null ? c.pct + "%" : "—"}</span> ${delta(c.delta)}</div>
+    <div class="cmp-score"><span>${c.prevPct != null ? c.prevPct + "%" : "—"}</span> <span class="muted small">then</span> <span>${c.pct != null ? c.pct + "%" : "—"}</span> ${delta(c.delta)}</div>
     <div class="cmp-counts">
       <span class="ok-text"><strong>${c.fixed.length}</strong> fixed</span>
       <span class="danger-text"><strong>${c.repeat.length}</strong> repeat issue${c.repeat.length === 1 ? "" : "s"}</span>
@@ -546,7 +546,7 @@ async function reportView(id) {
     </section>
     ${s.criticalFails.length ? `<section class="alert"><strong>Critical items not met: fix now</strong><ul>${s.criticalFails.map((q) => `<li>${esc(q.q)}</li>`).join("")}</ul></section>` : ""}
     ${cmp ? `<h3>Compared with the last audit</h3>
-    <p>Last audit ${fmtDate(prev.date)} (${esc(scopeLabel(prev.scope))}): ${cmp.prevPct ?? "—"}% → ${cmp.pct ?? "—"}% ${delta(cmp.delta)}. ${cmp.fixed.length} fixed, ${cmp.repeat.length} repeat, ${cmp.newIssues.length} new.</p>
+    <p>Last audit ${fmtDate(prev.date)} (${esc(scopeLabel(prev.scope))}): ${cmp.prevPct ?? "—"}%, now ${cmp.pct ?? "—"}% ${delta(cmp.delta)}. ${cmp.fixed.length} fixed, ${cmp.repeat.length} repeat, ${cmp.newIssues.length} new.</p>
     ${cmp.repeat.length ? `<p><strong>Repeat issues</strong></p><ul>${cmp.repeat.map((x) => `<li>${esc(x.q.q)} <span class="muted small">· ${esc(x.section)}</span></li>`).join("")}</ul>` : ""}` : ""}
     <h3>Scores by section</h3>
     <table class="r-table">
