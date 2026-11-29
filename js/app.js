@@ -4,6 +4,7 @@ import { createSamples } from "./sample.js";
 import * as db from "./db.js";
 import { toolsHome, gpView, troncView } from "./toolsui.js";
 import { auditPdf, deliver, canShareFiles, fileSafe } from "./pdf.js";
+import { cardsHome, cardStart, cardView } from "./cardsui.js";
 
 const app = document.getElementById("app");
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -104,8 +105,11 @@ const routes = [
   [/^#\/tools$/, () => toolsHome(toolCtx())],
   [/^#\/tools\/gp$/, () => gpView(toolCtx())],
   [/^#\/tools\/tronc$/, () => troncView(toolCtx())],
+  [/^#\/cards$/, () => cardsHome(toolCtx())],
+  [/^#\/cards\/new\/([\w-]+)$/, (c) => cardStart(toolCtx(), c)],
+  [/^#\/cards\/r\/([\w-]+)$/, (id) => cardView(toolCtx(), id)],
 ];
-const toolCtx = () => ({ app, header, esc, toast, pref, fmtDate, pdfButtons, wirePdfButtons });
+const toolCtx = () => ({ app, header, esc, toast, pref, fmtDate, pdfButtons, wirePdfButtons, deliver, uid: db.uid });
 
 // "Download PDF" (and "Share" where the phone supports sharing files).
 function pdfButtons(label = "Download PDF") {
@@ -203,6 +207,7 @@ async function home() {
     ${hasSample ? '<p><button class="link danger" id="clearSample">Remove the sample audits</button></p>' : ""}
     <h3>Tools</h3>
     <div class="tools-home">
+      <a class="card tool-row" href="#/cards"><strong>Shift cards</strong><span class="muted small">Opening walk, briefing sheet, peak reset, event day, close and service recovery</span></a>
       <a class="card tool-row" href="#/tools/gp"><strong>GP calculator</strong><span class="muted small">Food and drinks GP, and the price you need to hit your target</span></a>
       <a class="card tool-row" href="#/tools/tronc"><strong>Tronc calculator</strong><span class="muted small">Share tips by hours and role, and print a payout sheet</span></a>
     </div>
@@ -732,7 +737,7 @@ function backup() {
   <main>
     <section class="card">
       <h3>Save a backup</h3>
-      <p class="muted">Audits, photos, your saved GP list and your tronc team are stored only on this device. Download a backup file regularly, and use it to move audits to another device.</p>
+      <p class="muted">Audits, photos, shift cards, your saved GP list and your tronc team are stored only on this device. Download a backup file regularly, and use it to move audits to another device.</p>
       <button class="btn" id="exp">Download backup</button>
     </section>
     <section class="card">
@@ -743,7 +748,7 @@ function backup() {
   </main>`;
   document.getElementById("exp").addEventListener("click", async () => {
     const data = await db.exportAll();
-    data.tools = { gpItems: pref.get("gp-items"), gpState: pref.get("gp-state"), tronc: pref.get("tronc") };
+    data.tools = { gpItems: pref.get("gp-items"), gpState: pref.get("gp-state"), tronc: pref.get("tronc"), cards: pref.get("cards") };
     const blob = new Blob([JSON.stringify(data)], { type: "application/json" });
     const link = document.createElement("a");
     link.href = URL.createObjectURL(blob);
@@ -761,6 +766,7 @@ function backup() {
       if (t.gpItems) pref.set("gp-items", t.gpItems);
       if (t.gpState) pref.set("gp-state", t.gpState);
       if (t.tronc) pref.set("tronc", t.tronc);
+      if (t.cards) pref.set("cards", t.cards);
       pendingToast = `Restored ${n} audit${n === 1 ? "" : "s"}`;
       location.hash = "#/";
     } catch (err) { toast(err.message); }

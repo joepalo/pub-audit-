@@ -1,3 +1,4 @@
+import { CARDS } from "./cards.js";
 // PDF reports, made on the device. Nothing is uploaded: jsPDF draws the file in
 // the browser, so it works offline too. The library (about 450 KB) only loads
 // the first time someone makes a PDF.
@@ -358,3 +359,196 @@ export async function deliver(blob, filename, how = "download") {
 }
 
 export const fileSafe = (s) => String(s || "audit").normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/&/g, "and").replace(/[^\w]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "audit";
+
+// ───────────── Shift cards ─────────────
+
+const CHECK = { done: ["DONE", C.ok], no: ["NOT DONE", C.bad], na: ["N/A", C.muted] };
+
+async function newDoc(title) {
+  const jsPDF = await lib();
+  const f = await fonts();
+  const doc = new jsPDF({ unit: "mm", format: "a4", compress: true });
+  addFonts(doc, f);
+  doc.setProperties({ title, creator: "Pub Audit by Cellar Door Hospitality" });
+  return doc;
+}
+
+// A filled-in card, as completed in the app.
+export async function cardPdf({ record: r, card: c, h }) {
+  const doc = await newDoc(`${c.title}: ${h.fmtDate(r.date)}`);
+  const L = layout(doc);
+  await brandHeader(doc, L, "SHIFT CARD");
+  L.text(c.title, { font: SLAB, size: 20, gap: 1 });
+  L.text([h.fmtDate(r.date), r.session, r.site, r.by ? `Completed by ${r.by}` : ""].filter(Boolean).join("  ·  "), { size: 10, color: C.muted, gap: 4 });
+
+  if (c.sheet) {
+    if (r.forecast) L.text(`Forecast: ${r.forecast}`, { size: 10.5, style: "bold", gap: 2 });
+    const team = r.team.filter((t) => t.name || t.shift || t.role);
+    if (team.length) {
+      L.heading("Who's on");
+      doc.autoTable({ startY: L.y, margin: { left: A4.m, right: A4.m, bottom: A4.m + 8 }, head: [["Name", "Shift", "Role"]], body: team.map((t) => [t.name, t.shift, t.role]), ...tableStyle() });
+      L.y = doc.lastAutoTable.finalY + 4;
+    }
+    for (const [label, v] of [["Bookings and things to know", r.bookings], ["Events and local trade", r.events]]) if (v) { L.heading(label); L.text(v, { size: 10 }); }
+    if (r.upsell) { L.heading("Upsell of the day"); L.text(`${r.upsell}${r.target ? `   Target: ${r.target}` : ""}${r.sold ? `   Sold: ${r.sold}` : ""}`, { size: 10 }); }
+    if (r.handover) { L.heading("Other business and handover"); L.text(`${r.handover}${r.handoverOwner ? `\nOwner: ${r.handoverOwner}` : ""}`, { size: 10 }); }
+  }
+  if (c.incident) {
+    L.heading("The incident");
+    for (const [label, v] of [["Time", r.time], ["Table or guest", r.table], ["What happened", r.what], ["What we offered", r.offered], ["Cost of the fix", r.cost]]) if (v) L.text(`${label}: ${v}`, { size: 10, gap: 1 });
+  }
+
+  L.heading(c.sheet ? "Covered in the briefing" : "The card");
+  c.items.forEach((text, i) => {
+    L.ensure(9);
+    const st = r.checks?.[i];
+    const [lab, col] = CHECK[st] || ["—", C.muted];
+    const w = st ? stamp(doc, L.x, L.y, lab, col) : 0;
+    const y0 = L.y;
+    L.x += 26; L.w -= 26;
+    L.text(text, { size: 10, gap: 0.8 });
+    const a = r.actions?.[i];
+    if (st === "no" && a) L.text(`${a.closed ? "Fixed. " : ""}${a.fix ? `Fix: ${a.fix}` : ""}${a.owner ? `   Owner: ${a.owner}` : ""}${a.by ? `   By: ${a.by}` : ""}`, { size: 8.5, color: a.closed ? C.ok : C.bad, gap: 0.8 });
+    L.x -= 26; L.w += 26;
+    L.y = Math.max(L.y, y0 + 6) + 1;
+  });
+  L.ensure(20); L.y += 6;
+  doc.setDrawColor(...C.ink); doc.setLineWidth(0.3);
+  const third = (L.w - 16) / 3;
+  ["Signed", "Checked by", "Check-back"].forEach((label, i) => {
+    const x = L.x + i * (third + 8);
+    doc.line(x, L.y + 8, x + third, L.y + 8);
+    doc.setFont(FONT, "normal"); doc.setFontSize(8.5); doc.setTextColor(...C.muted); doc.text(label, x, L.y + 12.5);
+  });
+  footer(doc, `${c.title}  ·  Pub Audit by Cellar Door Hospitality`);
+  return doc.output("blob");
+}
+
+// Editable (fillable) PDF helpers
+function field(doc, name, x, y, w, h, { multiline = false, size = 10 } = {}) {
+  const J = window.jspdf;
+  const t = new J.AcroFormTextField();
+  t.fieldName = name; t.Rect = [x, y, w, h]; t.fontSize = size; t.multiline = multiline; t.value = "";
+  doc.addField(t);
+  doc.setDrawColor(...C.line); doc.setLineWidth(0.25);
+  if (multiline) doc.rect(x, y, w, h); else doc.line(x, y + h, x + w, y + h);
+}
+function tick(doc, name, x, y) {
+  const J = window.jspdf;
+  const c = new J.AcroFormCheckBox();
+  c.fieldName = name; c.Rect = [x, y, 4.2, 4.2]; c.appearanceState = "Off";
+  doc.addField(c);
+  doc.setDrawColor(...C.ink); doc.setLineWidth(0.3); doc.rect(x, y, 4.2, 4.2);
+}
+const label = (doc, text, x, y, size = 8) => { doc.setFont(FONT, "bold"); doc.setFontSize(size); doc.setTextColor(...C.muted); doc.text(text, x, y); };
+
+async function pageTop(doc, L, title, sub, site) {
+  await brandHeader(doc, L, site ? site.toUpperCase().slice(0, 40) : "SHIFT CARD");
+  L.text(title, { font: SLAB, size: 18, gap: 0.5 });
+  if (sub) L.text(sub, { size: 9.5, color: C.muted, gap: 2 });
+}
+
+function checklist(doc, L, items, prefix, cols = 1) {
+  const colW = (L.w - (cols - 1) * 6) / cols;
+  const rows = Math.ceil(items.length / cols);
+  const lineH = cols > 1 ? 9 : 7;
+  L.ensure(rows * lineH);
+  const y0 = L.y;
+  items.forEach((text, i) => {
+    const col = Math.floor(i / rows), row = i % rows;
+    const x = L.x + col * (colW + 6), y = y0 + row * lineH;
+    tick(doc, `${prefix}_done_${i + 1}`, x, y + 0.4);
+    doc.setFont(FONT, "normal"); doc.setFontSize(cols > 1 ? 8.5 : 9.5); doc.setTextColor(...C.ink);
+    const lines = doc.splitTextToSize(text, colW - 8).slice(0, cols > 1 ? 2 : 1);
+    lines.forEach((ln, k) => doc.text(ln, x + 6.5, y + 3.6 + k * 3.6));
+  });
+  L.y = y0 + rows * lineH + 1;
+}
+
+function ownerBlock(doc, L, prefix) {
+  L.ensure(18); L.y += 2;
+  const w = (L.w - 12) / 3;
+  ["Owner", "Action before", "Check-back"].forEach((lab, i) => {
+    const x = L.x + i * (w + 6);
+    label(doc, lab.toUpperCase(), x, L.y + 3);
+    field(doc, `${prefix}_${lab.toLowerCase().replace(/\W+/g, "_")}`, x, L.y + 4, w, 7);
+  });
+  L.y += 14;
+}
+
+function briefingPage(doc, L, prefix) {
+  const top = L.y;
+  const col = (L.w - 8) / 3;
+  [["MANAGER ON DUTY", "manager"], ["SESSION", "session"], ["FORECAST", "forecast"]].forEach(([lab, n], i) => {
+    const x = L.x + i * (col + 4);
+    label(doc, lab, x, top + 3); field(doc, `${prefix}_${n}`, x, top + 4, col, 7);
+  });
+  L.y = top + 15;
+  label(doc, "WHO'S ON", L.x, L.y + 3); L.y += 5;
+  const cw = [L.w * 0.4, L.w * 0.3, L.w * 0.3 - 4];
+  label(doc, "Name", L.x, L.y + 3, 7); label(doc, "Shift", L.x + cw[0] + 2, L.y + 3, 7); label(doc, "Role", L.x + cw[0] + cw[1] + 4, L.y + 3, 7);
+  L.y += 3.5;
+  for (let i = 1; i <= 8; i++) {
+    let x = L.x;
+    ["name", "shift", "role"].forEach((n, k) => { field(doc, `${prefix}_team_${n}_${i}`, x, L.y, cw[k] - 2, 6, { size: 9 }); x += cw[k] + 2; });
+    L.y += 6.6;
+  }
+  L.y += 3;
+  label(doc, "BOOKINGS AND THINGS TO KNOW", L.x, L.y + 3); field(doc, `${prefix}_bookings`, L.x, L.y + 4.5, L.w, 20, { multiline: true, size: 9 }); L.y += 27;
+  label(doc, "EVENTS AND LOCAL TRADE", L.x, L.y + 3); field(doc, `${prefix}_events`, L.x, L.y + 4.5, L.w, 13, { multiline: true, size: 9 }); L.y += 20;
+  const uw = [L.w * 0.6, L.w * 0.2 - 3, L.w * 0.2 - 3];
+  [["UPSELL OF THE DAY", "upsell"], ["TARGET", "target"], ["SOLD", "sold"]].forEach(([lab, n], k) => {
+    const x = L.x + (k === 0 ? 0 : k === 1 ? uw[0] + 3 : uw[0] + uw[1] + 6);
+    label(doc, lab, x, L.y + 3); field(doc, `${prefix}_${n}`, x, L.y + 4, uw[k], 7);
+  });
+  L.y += 15;
+  label(doc, "OTHER BUSINESS AND HANDOVER", L.x, L.y + 3); field(doc, `${prefix}_handover`, L.x, L.y + 4.5, L.w, 13, { multiline: true, size: 9 }); L.y += 20;
+}
+
+// A blank, editable pack of all six cards: one page each.
+export async function blankCardsPdf({ site = "" }) {
+  const doc = await newDoc("Shift cards (blank)");
+  for (const [n, c] of CARDS.entries()) {
+    if (n) doc.addPage();
+    const L = layout(doc);
+    await pageTop(doc, L, c.title, c.intro, site);
+    const p = c.id;
+    const w = (L.w - 8) / 3;
+    [["DATE", "date"], ["SESSION", "session"], ["COMPLETED BY", "by"]].forEach(([lab, k], i) => {
+      const x = L.x + i * (w + 4); label(doc, lab, x, L.y + 3); field(doc, `${p}_${k}`, x, L.y + 4, w, 7);
+    });
+    L.y += 15;
+    if (c.incident) {
+      label(doc, "WHAT HAPPENED", L.x, L.y + 3); field(doc, `${p}_what`, L.x, L.y + 4.5, L.w, 18, { multiline: true, size: 9 }); L.y += 25;
+      label(doc, "WHAT WE OFFERED", L.x, L.y + 3); field(doc, `${p}_offered`, L.x, L.y + 4.5, L.w, 12, { multiline: true, size: 9 }); L.y += 19;
+    }
+    checklist(doc, L, c.items, p);
+    L.y += 2;
+    label(doc, "NOTES", L.x, L.y + 3); field(doc, `${p}_notes`, L.x, L.y + 4.5, L.w, 22, { multiline: true, size: 9 }); L.y += 29;
+    ownerBlock(doc, L, p);
+  }
+  footer(doc, "Shift cards  ·  Pub Audit by Cellar Door Hospitality");
+  return doc.output("blob");
+}
+
+// A blank, editable briefing sheet for each day of a week, with the briefing checklist.
+export async function weekBriefingPdf({ start, site = "", h }) {
+  const doc = await newDoc("Weekly briefing pack");
+  const c = CARDS.find((x) => x.id === "briefing");
+  const d0 = new Date(start + "T12:00:00");
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(d0); d.setDate(d0.getDate() + i);
+    const iso = d.toISOString().slice(0, 10);
+    const day = d.toLocaleDateString("en-GB", { weekday: "long" });
+    if (i) doc.addPage();
+    const L = layout(doc);
+    await pageTop(doc, L, `${day} briefing`, h.fmtDate(iso), site);
+    const p = iso.replace(/-/g, "");
+    briefingPage(doc, L, p);
+    label(doc, "COVER IN THE BRIEFING", L.x, L.y + 3); L.y += 5;
+    checklist(doc, L, c.items, `${p}_brief`, 2);
+    ownerBlock(doc, L, p);
+  }
+  footer(doc, `Weekly briefing pack${site ? `  ·  ${site}` : ""}  ·  Pub Audit by Cellar Door Hospitality`);
+  return doc.output("blob");
+}

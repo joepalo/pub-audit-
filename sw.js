@@ -1,8 +1,8 @@
 // Offline support: the app keeps working in a cellar with no signal.
-const CACHE = "pub-audit-v13";
+const CACHE = "pub-audit-v14";
 const SHELL = [
   "./", "index.html", "css/style.css",
-  "js/app.js", "js/db.js", "js/scoring.js", "js/questions.js", "js/sample.js", "js/tools.js", "js/toolsui.js", "js/pdf.js",
+  "js/app.js", "js/db.js", "js/scoring.js", "js/questions.js", "js/sample.js", "js/tools.js", "js/toolsui.js", "js/pdf.js", "js/cards.js", "js/cardsui.js",
   "vendor/jspdf.umd.min.js", "vendor/jspdf.plugin.autotable.min.js",
   "fonts/pdf/WorkSans-Regular.ttf", "fonts/pdf/WorkSans-Bold.ttf", "fonts/pdf/AlfaSlabOne-Regular.ttf",
   "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png", "icon-maskable-512.png",
