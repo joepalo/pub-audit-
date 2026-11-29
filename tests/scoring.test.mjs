@@ -108,8 +108,19 @@ test("scope: legal only drops good practice and empty sections", () => {
 });
 
 test("scope: no scope saved means the full audit (older audits)", () => {
-  assert.equal(scopedSections(sections, undefined, "W").length, sections.length);
+  const core = sections.filter((s) => !s.optional);
+  assert.equal(scopedSections(sections, undefined, "W").length, core.length);
   assert.equal(scopeLabel(undefined), "Full site");
+});
+
+test("scope: letting rooms are left out unless chosen", () => {
+  const has = (sc) => scopedSections(sections, sc, "E").some((s) => s.id === "rooms");
+  assert.equal(has(scopeFor("full")), false);
+  assert.equal(has(scopeFor("fullrooms")), true);
+  assert.equal(has(scopeFor("rooms")), true);
+  assert.equal(scopedSections(sections, scopeFor("rooms"), "E").length, 1);
+  assert.equal(has({ type: "custom", sections: ["rooms", "bar"], lawOnly: false }), true);
+  assert.equal(has(scopeFor("legal")), false);
 });
 
 test("scope: scoring and actions only count what's included", () => {

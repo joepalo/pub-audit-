@@ -36,6 +36,8 @@ const EARLIER = {
   "lic-07": ["partial", "TV licence in place, but the music licence renewal is overdue."],
   "ser-03": ["partial", "Electrical report (EICR) has a C2 item still open from March."],
   "cus-05": ["na", "No baby changing on site."],
+  "fsm-09": ["partial", "Fridge 3 was over 8°C on Tuesday. Food was moved, but nothing was written down."],
+  "fsm-14": ["na", "Independent pub, under 250 employees."],
 };
 const LATEST = {
   "fir-02": ["no", "Rear fire exit blocked by empty kegs after Saturday's delivery. Cleared during the audit; empties need a set place."],
@@ -49,6 +51,8 @@ const LATEST = {
   "hs-02": ["partial", "Reviewed in November, but the pizza oven risk assessment is still a draft."],
   "exp-04": ["partial", "Name badges ordered, not arrived yet."],
   "cus-05": ["na", "No baby changing on site."],
+  "fsm-08": ["partial", "Probe checked each week, but last week's result wasn't recorded."],
+  "fsm-14": ["na", "Independent pub, under 250 employees."],
 };
 
 function answersFrom(map, secs, nation, skip = []) {

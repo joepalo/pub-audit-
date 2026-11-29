@@ -1,7 +1,8 @@
-import { sections, sources, LAST_REVIEWED } from "./questions.js";
+import { sections, sources, LAST_REVIEWED, AREAS } from "./questions.js";
 import { scoreAudit, scoreSection, questionsFor, buildActions, actionSummary, AUDIT_TYPES, scopeFor, scopedSections, scopeLabel, findPrevious, compareAudits, siteKey } from "./scoring.js";
 import { createSamples } from "./sample.js";
 import * as db from "./db.js";
+import { toolsHome, gpView, troncView } from "./toolsui.js";
 
 const app = document.getElementById("app");
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -98,7 +99,11 @@ const routes = [
   [/^#\/library$/, library],
   [/^#\/backup$/, backup],
   [/^#\/site\/([^/]+)$/, history],
+  [/^#\/tools$/, () => toolsHome(toolCtx())],
+  [/^#\/tools\/gp$/, () => gpView(toolCtx())],
+  [/^#\/tools\/tronc$/, () => troncView(toolCtx())],
 ];
+const toolCtx = () => ({ app, header, esc, toast, pref, fmtDate });
 
 async function router() {
   releasePhotos();
@@ -157,6 +162,11 @@ async function home() {
     <h3>Your audits</h3>
     ${rows || '<p class="muted">No audits yet. Start one above, or try the sample to see how it works.</p>'}
     ${hasSample ? '<p><button class="link danger" id="clearSample">Remove the sample audits</button></p>' : ""}
+    <h3>Tools</h3>
+    <div class="tools-home">
+      <a class="card tool-row" href="#/tools/gp"><strong>GP calculator</strong><span class="muted small">Food and drinks GP, and the price you need to hit your target</span></a>
+      <a class="card tool-row" href="#/tools/tronc"><strong>Tronc calculator</strong><span class="muted small">Share tips by hours and role, and print a payout sheet</span></a>
+    </div>
     <details class="card data-note"><summary><strong>How your data is stored</strong></summary>
       <ul class="small">
         <li>Your audits, photos and action plans are saved <strong>only on this device</strong>, in this browser. Nothing is sent to a server, and nobody else can see them, including whoever runs this site.</li>
@@ -240,15 +250,14 @@ function newAudit() {
 // ───────────── Audit type picker ─────────────
 function scopePicker(scope) {
   const custom = scope.type === "custom";
-  const chosen = new Set(scope.sections || sections.map((s) => s.id));
+  const chosen = new Set(scope.sections || sections.filter((s) => !s.optional || (scope.extras || []).includes(s.id)).map((s) => s.id));
   const group = (area) => sections.filter((s) => s.area === area).map((s) => `<label class="inline"><input type="checkbox" name="sec" value="${s.id}" ${chosen.has(s.id) ? "checked" : ""}> ${esc(s.title)}</label>`).join("");
   return `<fieldset class="types"><legend>What are you auditing?</legend>
     ${AUDIT_TYPES.map((t) => `<label class="type"><input type="radio" name="type" value="${t.id}" ${scope.type === t.id ? "checked" : ""}><span><strong>${esc(t.label)}</strong><small>${esc(t.desc)}</small></span></label>`).join("")}
   </fieldset>
   <div class="sec-pick" ${custom ? "" : "hidden"}>
     <div class="row small-gap"><button type="button" class="link" data-pick="all">Select all</button><button type="button" class="link" data-pick="none">Clear</button></div>
-    <h4>Front of house</h4>${group("Front of house")}
-    <h4>Back of house</h4>${group("Back of house")}
+    ${AREAS.map((ar) => `<h4>${esc(ar)}</h4>${group(ar)}`).join("")}
   </div>
   <label class="inline law-toggle"><input type="checkbox" name="lawOnly" ${scope.lawOnly ? "checked" : ""}> Legal checks only (leave out good practice)</label>
   <p class="muted small scope-count" aria-live="polite"></p>`;
@@ -280,7 +289,7 @@ function wireScopePicker(form, nation) {
     if (r.value === "custom") pick.hidden = false;
     else {
       pick.hidden = true;
-      const ids = new Set(t.sections || sections.map((s) => s.id));
+      const ids = new Set(t.sections || sections.filter((s) => !s.optional || (t.extras || []).includes(s.id)).map((s) => s.id));
       form.querySelectorAll("input[name=sec]").forEach((c) => (c.checked = ids.has(c.value)));
       form.lawOnly.checked = !!t.lawOnly;
     }
@@ -327,7 +336,7 @@ async function overview(id) {
   const prev = findPrevious(all, a, secs);
   const cmp = prev ? compareAudits(secs, a, prev, a.nation) : null;
   const siteCount = all.filter((b) => siteKey(b.site) === siteKey(a.site)).length;
-  const areas = ["Front of house", "Back of house"].filter((area) => s.bySection.some((x) => x.area === area)).map((area) => `
+  const areas = AREAS.filter((area) => s.bySection.some((x) => x.area === area)).map((area) => `
     <h3>${area} ${s.byArea[area]?.pct != null ? `<span class="muted">· ${s.byArea[area].pct}%</span>` : ""}</h3>
     ${s.bySection.filter((x) => x.area === area).map((x) => `
       <a class="card section-row" href="#/audit/${a.id}/s/${x.id}">
@@ -575,7 +584,7 @@ async function reportView(id) {
     <table class="r-table">
       <tr><th>Section</th><th>Area</th><th class="num">Score</th><th class="num">Answered</th></tr>
       ${s.bySection.map((x) => `<tr><td>${esc(x.title)}</td><td>${esc(x.area)}</td><td class="num">${x.pct != null ? x.pct + "%" : "—"}${cmp ? " " + delta(cmp.bySection[x.id]?.delta) : ""}</td><td class="num">${x.answered}/${x.total}</td></tr>`).join("")}
-      ${["Front of house", "Back of house"].filter((ar) => s.byArea[ar]).map((ar) => `<tr class="total"><td>${ar}</td><td></td><td class="num">${s.byArea[ar].pct != null ? s.byArea[ar].pct + "%" : "—"}</td><td></td></tr>`).join("")}
+      ${AREAS.filter((ar) => s.byArea[ar]).map((ar) => `<tr class="total"><td>${ar}</td><td></td><td class="num">${s.byArea[ar].pct != null ? s.byArea[ar].pct + "%" : "—"}</td><td></td></tr>`).join("")}
     </table>
     <h3>Findings</h3>
     ${findings.length ? findings.map((f) => `<div class="finding">
@@ -648,7 +657,7 @@ function backup() {
   <main>
     <section class="card">
       <h3>Save a backup</h3>
-      <p class="muted">Audits and photos are stored only on this device. Download a backup file regularly, and use it to move audits to another device.</p>
+      <p class="muted">Audits, photos, your saved GP list and your tronc team are stored only on this device. Download a backup file regularly, and use it to move audits to another device.</p>
       <button class="btn" id="exp">Download backup</button>
     </section>
     <section class="card">
@@ -659,6 +668,7 @@ function backup() {
   </main>`;
   document.getElementById("exp").addEventListener("click", async () => {
     const data = await db.exportAll();
+    data.tools = { gpItems: pref.get("gp-items"), gpState: pref.get("gp-state"), tronc: pref.get("tronc") };
     const blob = new Blob([JSON.stringify(data)], { type: "application/json" });
     const link = document.createElement("a");
     link.href = URL.createObjectURL(blob);
@@ -670,7 +680,12 @@ function backup() {
   });
   document.getElementById("imp").addEventListener("change", async (e) => {
     try {
-      const n = await db.importAll(JSON.parse(await e.target.files[0].text()));
+      const json = JSON.parse(await e.target.files[0].text());
+      const n = await db.importAll(json);
+      const t = json.tools || {};
+      if (t.gpItems) pref.set("gp-items", t.gpItems);
+      if (t.gpState) pref.set("gp-state", t.gpState);
+      if (t.tronc) pref.set("tronc", t.tronc);
       toast(`Restored ${n} audit(s)`);
       location.hash = "#/";
     } catch (err) { toast(err.message); }

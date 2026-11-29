@@ -258,3 +258,52 @@ input, select, textarea { border-radius: 6px; }
 .r-table th { border-bottom: 2px solid var(--ink); }
 .alert { border-radius: 6px; }
 [hidden] { display: none !important; }
+
+/* ── Tools: GP and tronc calculators ───────────────────────────── */
+.tool-row { display: flex; flex-direction: column; gap: 2px; }
+.tool-row strong { font-size: 17px; }
+.tools-home { display: grid; gap: 8px; margin: 4px 0 6px; }
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border: 2px solid var(--ink); border-radius: var(--r); overflow: hidden; margin-bottom: 12px; }
+.seg button { font: inherit; font-weight: 700; padding: 10px; min-height: 44px; border: 0; background: var(--card); color: var(--ink); cursor: pointer; }
+.seg button.on { background: var(--ink); color: var(--mustard); }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+@media (max-width: 420px) { .row3 { grid-template-columns: 1fr 1fr; } }
+.gp-out p { margin: 6px 0; }
+.gp-big { display: flex; align-items: baseline; gap: 8px; }
+.gp-pct { font-family: var(--slab); font-size: 40px; line-height: 1.1; }
+.gp-pct.ok { color: var(--ok); } .gp-pct.low { color: var(--bad); }
+.gp-dl { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; margin: 8px 0; font-size: 15px; }
+.gp-dl dt { color: var(--muted); } .gp-dl dd { margin: 0; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.warn-text { color: var(--bad); font-weight: 600; }
+.r-table input { margin: 0; padding: 7px 8px; }
+.r-table input[type=checkbox] { width: auto; }
+.roles-tbl td.num input[type=number] { width: 80px; text-align: right; }
+fieldset.plain { border: 0; padding: 0; margin: 0 0 10px; }
+.people { display: grid; gap: 8px; }
+.person { display: grid; grid-template-columns: minmax(0,1.4fr) minmax(0,1.2fr) minmax(0,.8fr) auto auto; gap: 6px; align-items: center; }
+.person input, .person select { margin: 0; padding: 8px; }
+.person label.inline { display: flex; align-items: center; gap: 4px; margin: 0; font-weight: 600; }
+.person input[type=checkbox] { width: auto; }
+@media (max-width: 520px) {
+  .person { grid-template-columns: minmax(0,1fr) minmax(0,1fr) auto auto; grid-template-areas: "name name name name" "role hours in del"; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+  .person input[name=pname] { grid-area: name; } .person select { grid-area: role; } .person input[name=phours] { grid-area: hours; }
+  .person label.inline { grid-area: in; } .person [data-delp] { grid-area: del; }
+}
+.roles-tbl { table-layout: fixed; }
+.roles-tbl th:nth-child(2), .roles-tbl td:nth-child(2) { width: 84px; }
+.roles-tbl th:nth-child(3), .roles-tbl td:nth-child(3) { width: 76px; }
+.roles-tbl th:nth-child(4), .roles-tbl td:nth-child(4) { width: 34px; }
+.roles-tbl td input:not([type=checkbox]) { width: 100%; min-width: 0; }
+.roles-tbl td.num input[type=number] { width: 100%; }
+main { overflow-x: clip; }
+.checks { list-style: none; padding: 0; margin: 8px 0; }
+.checks li { border-top: 1px solid var(--line); padding: 8px 0; }
+.checks label.inline { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; margin: 0; }
+.checks input { width: auto; margin-top: 4px; }
+.sheet-head { margin-bottom: 8px; }
+.tronc-sheet .sign { display: flex; flex-wrap: wrap; gap: 14px 24px; margin-top: 22px; font-size: 13px; color: var(--muted); }
+@media print {
+  .tronc-sheet { border: 0; padding: 0; }
+  .tronc-sheet .sign { color: #000; }
+}
