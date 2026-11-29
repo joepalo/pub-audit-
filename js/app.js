@@ -165,7 +165,7 @@ async function home() {
       <a href="#/backup">Backup and restore</a>
     </nav>
     <p class="muted small">Guidance, not legal advice. Always check the premises licence conditions and local authority advice. Last reviewed ${LAST_REVIEWED}.</p>
-    <div class="smallprint"><img src="img/wordmark-on-light.svg" alt="Cellar Door Hospitality">Made in Wales by someone who's run the bar</div>
+    <div class="smallprint"><img src="img/wordmark-centred-on-light.svg" alt="Cellar Door Hospitality">Built from the other side of the bar</div>
   </main>`;
   document.getElementById("trySample")?.addEventListener("click", async () => {
     askPersist();
