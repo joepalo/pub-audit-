@@ -559,21 +559,25 @@ export async function weekBriefingPdf({ start, site = "", h }) {
 
 // ───────────── P&L planner ─────────────
 
-export async function pnlPdf({ plan: p, result: s, grid, cash, home }) {
+export async function pnlPdf({ plan: p, result: s, be, grid, year, cash, money, home }) {
   const doc = await newDoc("Profit and loss plan");
   const L = layout(doc);
   await brandHeader(doc, L, "P&L PLAN");
   const m = (x) => (x == null || !Number.isFinite(x) ? "—" : (x < 0 ? "−£" : "£") + Math.abs(Math.round(x)).toLocaleString("en-GB"));
-  const pc = (x) => (s.sales.total ? `${((x / s.sales.total) * 100).toFixed(1)}%` : "—");
+  const pc = (x) => (s.salesTotal ? `${((x / s.salesTotal) * 100).toFixed(1)}%` : "—");
+  const n = (v) => Number(v) || 0;
   const today = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
-  L.text(p.name || "Profit and loss plan", { font: SLAB, size: 20, gap: 1 });
-  L.text(`Year one plan · made ${today} · all figures without VAT`, { size: 10, color: C.muted, gap: 5 });
+  const DEAL = { fixed: "Fixed rent", turnover: "Rent as a % of sales", share: "Share of takings" };
+  const R = (cells, right) => ({ startY: L.y, margin: { left: A4.m, right: A4.m, bottom: A4.m + 8 }, ...tableStyle(right), columnStyles: Object.fromEntries(right.map((c) => [c, { halign: "right" }])), ...cells });
+  const next = (gap = 4) => { L.y = doc.lastAutoTable.finalY + gap; };
 
-  // Headline boxes
+  L.text(p.name || "Profit and loss plan", { font: SLAB, size: 20, gap: 1 });
+  L.text(`${DEAL[p.deal.type] || ""} · made ${today} · figures without VAT${p.vatRegistered ? " (VAT shown in the cash view)" : ""}`, { size: 10, color: C.muted, gap: 5 });
+
   const boxes = [
-    ["Net profit a year", m(s.profit), `${m(s.profit / s.weeks)} a week · ${pc(s.profit)} of sales`, s.profit >= 0 ? C.ok : C.bad],
-    ["Break-even sales", s.breakEven == null ? "—" : `${m(s.breakEven)} a week`, `Planned: ${m(s.sales.total / s.weeks)} a week`, C.ink],
-    ["Lowest cash, first 12 weeks", m(cash.low.balance), `in week ${cash.low.week}`, cash.low.balance >= 0 ? C.ink : C.bad],
+    ["Profit in a normal year", m(s.profit), `${m(s.profit / s.weeks)} a week · ${pc(s.profit)} of sales`, s.profit >= 0 ? C.ok : C.bad],
+    ["Break-even sales", be == null ? "—" : `${m(be)} a week`, `Planned: ${m(s.salesTotal / s.weeks)} a week`, C.ink],
+    ["Money needed to open", m(money.total), money.short ? `${m(money.short)} more than you have` : `You have ${m(money.have)}`, money.short ? C.bad : C.ink],
   ];
   const bw = (L.w - 8) / 3;
   boxes.forEach(([lbl, val, sub, col], i) => {
@@ -585,75 +589,73 @@ export async function pnlPdf({ plan: p, result: s, grid, cash, home }) {
   });
   L.y += 28;
 
-  L.heading("The plan");
-  const per = { week: "a week", month: "a month", year: "a year" };
-  doc.autoTable({
-    startY: L.y, margin: { left: A4.m, right: A4.m, bottom: A4.m + 8 },
-    body: [
-      ["Sales a week (drinks / food / other)", `${m(+p.sales.drinks || 0)} / ${m(+p.sales.food || 0)} / ${m(+p.sales.other || 0)}`],
-      ["Gross profit (drinks / food)", `${+p.gp.drinks || 0}% / ${+p.gp.food || 0}%`],
-      ["Staff", `${+p.staff.hours || 0} hours a week at £${(+p.staff.rate || 0).toFixed(2)}, ${+p.staff.people || 0} people${p.staff.holiday ? ", holiday pay" : ""}${p.staff.pension ? ", pension" : ""}${p.staff.ea ? ", Employment Allowance" : ""}`],
-      ["Real cost of a staff hour", `£${s.staff.perHour.toFixed(2)}`],
-      ["Rent", `${m(+p.rent.amount || 0)} ${per[p.rent.per]}, paid ${p.rent.pay === "quarter" ? "quarterly in advance" : p.rent.pay === "month" ? "monthly in advance" : "weekly"}`],
-      ["Card and bank charges", `${+p.card || 0}% of sales`],
-    ],
-    ...tableStyle(), columnStyles: { 0: { cellWidth: 70, textColor: C.muted } },
-  });
-  L.y = doc.lastAutoTable.finalY + 4;
+  L.heading("Sales in a normal week");
+  doc.autoTable(R({ head: [["Line", "Sales a week", "GP", ...(p.vatRegistered ? ["VAT on sales"] : [])]],
+    body: [...p.sales.map((l) => [l.label || "Sales", m(n(l.weekly)), `${n(l.gp)}%`, ...(p.vatRegistered ? [`${n(l.vat)}%`] : [])]),
+      [{ content: "Total", styles: { fontStyle: "bold" } }, { content: m(s.salesTotal / s.weeks), styles: { fontStyle: "bold" } }, `${s.salesTotal ? ((1 - p.sales.reduce((t, l) => t + n(l.weekly) * (1 - n(l.gp) / 100), 0) / (s.salesTotal / s.weeks)) * 100).toFixed(1) : 0}%`, ...(p.vatRegistered ? [""] : [])]] }, [1, 2, 3]));
+  next();
+  const staffLines = (p.staff.lines || []).filter((l) => n(l.hours));
+  if (staffLines.length) {
+    L.heading("Staff");
+    doc.autoTable(R({ head: [["Role", "Hours a week", "Pay an hour", "People"]], body: staffLines.map((l) => [l.role || "Staff", String(n(l.hours)), `£${n(l.rate).toFixed(2)}`, String(n(l.people))]) }, [1, 2, 3]));
+    next(2);
+    L.text(`Cost for the year ${m(s.staff.total)}, including ${p.staff.holiday ? "holiday pay, " : ""}employer NI${p.staff.ea ? " less the Employment Allowance" : ""}${p.staff.pension ? " and pension" : ""}. Real cost of an hour: £${s.staff.perHour.toFixed(2)}.`, { size: 9, gap: 4 });
+  }
 
-  L.heading("Profit and loss for the year");
-  const R = (label, v, bold = false, indent = false) => [{ content: (indent ? "   " : "") + label, styles: bold ? { fontStyle: "bold" } : {} }, { content: m(v), styles: bold ? { fontStyle: "bold" } : {} }, m(v / s.weeks), pc(v)];
-  doc.autoTable({
-    startY: L.y, margin: { left: A4.m, right: A4.m, bottom: A4.m + 8 },
-    head: [["", "Year", "Week", "% of sales"]],
-    body: [
-      R("Drinks", s.sales.drinks, false, true), R("Food", s.sales.food, false, true), ...(s.sales.other ? [R("Other", s.sales.other, false, true)] : []),
-      R("Sales (ex VAT)", s.sales.total, true),
-      R("Cost of drinks", s.cogs.drinks, false, true), R("Cost of food", s.cogs.food, false, true),
-      R("Gross profit", s.gross, true),
-      R("Staff (pay, holiday, NI, pension)", s.staff.total),
-      ...s.costs.filter((c) => c.value).map((c) => R(c.label, c.value, false, true)),
-      R("Card and bank charges", s.card, false, true),
-      R("Profit before rent", s.beforeRent, true),
-      R("Rent", s.rent),
-      R("Net profit (before owners' pay and tax)", s.profit, true),
-      ...(s.loan ? [R("Loan repayments", s.loan), R("Left after loan repayments", s.afterLoan, true)] : []),
-    ],
-    ...tableStyle([1, 2, 3]), columnStyles: { 1: { halign: "right" }, 2: { halign: "right" }, 3: { halign: "right" } },
-  });
-  L.y = doc.lastAutoTable.finalY + 4;
+  L.heading("Profit and loss in a normal year");
+  const row = (label, v, bold = false, indent = false) => [{ content: (indent ? "   " : "") + label, styles: bold ? { fontStyle: "bold" } : {} }, { content: m(v), styles: bold ? { fontStyle: "bold" } : {} }, m(v / s.weeks), pc(v)];
+  doc.autoTable(R({ head: [["", "Year", "Week", "% of sales"]], body: [
+    ...s.lines.map((l) => row(l.label || "Sales", l.sales, false, true)),
+    row("Sales (without VAT)", s.salesTotal, true),
+    ...(s.share ? [row(`Your share (${n(p.deal.share)}%)`, s.income, true)] : []),
+    ...(s.cogs ? s.lines.filter((l) => l.cost).map((l) => row(`Cost of ${(l.label || "sales").toLowerCase()}`, l.cost, false, true)) : []),
+    row("Gross profit", s.gross, true),
+    ...(s.staff.total ? [row("Staff (pay, holiday, NI, pension)", s.staff.total)] : []),
+    ...s.costs.filter((c) => c.value).map((c) => row(c.label || "Cost", c.value, false, true)),
+    ...(s.card ? [row("Card and bank charges", s.card, false, true)] : []),
+    row(s.share ? "Profit before the fee" : "Profit before rent", s.beforeRent, true),
+    ...(s.rent ? [row(s.share ? "Fee to the company" : "Rent", s.rent)] : []),
+    ...(s.interest ? [row("Loan interest", s.interest)] : []),
+    row("Net profit (before owners' pay and tax)", s.profit, true),
+    ...(s.loan.capital ? [row("Loan paid back (capital)", s.loan.capital), row("Left after loan repayments", s.afterLoan, true)] : []),
+  ] }, [1, 2, 3]));
+  next();
 
+  L.ensure(60);
   L.heading("What if sales or GP are different?");
   L.text("Profit for the year. Staff hours stay the same. Across: GP up or down in percentage points. Down: weekly sales.", { size: 8.5, color: C.muted });
-  const weekly = s.sales.total / s.weeks;
-  doc.autoTable({
-    startY: L.y, margin: { left: A4.m, right: A4.m, bottom: A4.m + 8 },
-    head: [["Weekly sales", ...grid[0].cells.map((c) => (c.gp === 0 ? "Plan GP" : `${c.gp > 0 ? "+" : "−"}${Math.abs(c.gp)} pts`))]],
-    body: grid.map((r) => [`${r.sales === 0 ? "Plan" : `${r.sales > 0 ? "+" : "−"}${Math.abs(r.sales)}%`}  ${m(weekly * (1 + r.sales / 100))}`, ...r.cells.map((c) => ({ content: m(c.profit), styles: { textColor: c.profit >= 0 ? C.ink : C.bad, fontStyle: r.sales === 0 && c.gp === 0 ? "bold" : "normal" } }))]),
-    ...tableStyle([1, 2, 3, 4, 5]), columnStyles: { 1: { halign: "right" }, 2: { halign: "right" }, 3: { halign: "right" }, 4: { halign: "right" }, 5: { halign: "right" } },
-  });
-  L.y = doc.lastAutoTable.finalY + 4;
+  const weekly = s.salesTotal / s.weeks;
+  doc.autoTable(R({ head: [["Weekly sales", ...grid[0].cells.map((c) => (c.gp === 0 ? "Plan GP" : `${c.gp > 0 ? "+" : "−"}${Math.abs(c.gp)} pts`))]],
+    body: grid.map((r) => [`${r.sales === 0 ? "Plan" : `${r.sales > 0 ? "+" : "−"}${Math.abs(r.sales)}%`}  ${m(weekly * (1 + r.sales / 100))}`, ...r.cells.map((c) => ({ content: m(c.profit), styles: { textColor: c.profit >= 0 ? C.ink : C.bad, fontStyle: r.sales === 0 && c.gp === 0 ? "bold" : "normal" } }))]) }, [1, 2, 3, 4, 5]));
+  next();
 
-  L.heading("Cash in the first 12 weeks");
-  L.text(`Starting with ${m(cash.opening)}, ${m(+p.cash.oneOff || 0)} of start-up costs and ${m(+p.cash.stock || 0)} of opening stock in week 1. Sales start at ${+p.cash.rampStart || 100}% of normal${+p.cash.rampWeeks ? ` and build over ${+p.cash.rampWeeks} weeks` : ""}. Suppliers paid after ${+p.cash.credit || 0} week(s).`, { size: 9 });
-  doc.autoTable({
-    startY: L.y, margin: { left: A4.m, right: A4.m, bottom: A4.m + 8 },
-    head: [["Week", "Sales in", "Suppliers and start-up", "Staff", "Bills", "Rent", "Bank"]],
-    body: cash.rows.map((r) => [String(r.week), m(r.sales), m(r.supplier + r.oneOff), m(r.wages), m(r.running + r.loan), r.rent ? m(r.rent) : "—", { content: m(r.balance), styles: { textColor: r.balance < 0 ? C.bad : C.ink, fontStyle: "bold" } }]),
-    ...tableStyle([1, 2, 3, 4, 5, 6]), columnStyles: { 1: { halign: "right" }, 2: { halign: "right" }, 3: { halign: "right" }, 4: { halign: "right" }, 5: { halign: "right" }, 6: { halign: "right" } },
-  });
-  L.y = doc.lastAutoTable.finalY + 3;
-  L.text(`Lowest point ${m(cash.low.balance)} in week ${cash.low.week}. ${cash.owed ? `${m(cash.owed)} still owed to suppliers after week 12.` : ""}`, { size: 9, style: "bold", gap: 4 });
+  L.ensure(110);
+  L.heading("The first year, month by month");
+  L.text(`With the seasons and the slow start. First-year profit ${m(year.profit)} (a normal year: ${m(s.profit)}).`, { size: 9 });
+  doc.autoTable(R({ head: [["Month", "Sales", "Profit", ...(p.vatRegistered ? ["VAT due", "VAT paid"] : []), "Bank at month end"]],
+    body: year.rows.map((r, i) => [r.label, m(r.sales), { content: m(r.profit), styles: { textColor: r.profit < 0 ? C.bad : C.ink } }, ...(p.vatRegistered ? [m(r.vatNet), cash.rows[i].vatPaid ? m(cash.rows[i].vatPaid) : "—"] : []), { content: m(cash.rows[i].balance), styles: { fontStyle: "bold", textColor: cash.rows[i].balance < 0 ? C.bad : C.ink } }]) },
+    p.vatRegistered ? [1, 2, 3, 4, 5] : [1, 2, 3]));
+  next(3);
+  L.text(`Start: ${m(cash.opening)} in the bank after ${m(cash.startup)} of start-up costs. Lowest month end ${m(cash.low.balance)} (${cash.low.label}).${p.vatRegistered ? ` ${m(cash.vatOwed)} of VAT still to pay after month 12.` : ""}`, { size: 9, style: "bold", gap: 4 });
+
+  L.ensure(70);
+  L.heading("Money to open");
+  doc.autoTable(R({ body: [...p.startup.filter((x) => n(x.amount)).map((x) => [x.label || "Start-up cost", m(n(x.amount))]),
+    ...(money.stock ? [["Opening stock", m(money.stock)]] : []), ["Extra to get through the lowest point", m(money.short)],
+    [{ content: "Money needed to open", styles: { fontStyle: "bold" } }, { content: m(money.total), styles: { fontStyle: "bold" } }],
+    ["Own money", m(n(p.funding.own))], ["Loan", m(n(p.funding.loan))], ...(s.loan.payment ? [["Loan repayments", `${m(s.loan.payment)} a month`]] : [])] }, [1]));
+  next();
 
   if (home.profit > 0) {
+    L.ensure(62);
     L.heading("Owners' take-home (estimate)");
     const rows = home.structure === "sole"
       ? [["Set up as", `Self-employed${home.count > 1 ? `, ${home.count} partners` : ""}`], ["Profit share each", m(home.share)], ["Income tax", m(-home.incomeTax)], ["Class 4 National Insurance", m(-home.ni)], [{ content: "Take-home each", styles: { fontStyle: "bold" } }, { content: m(home.each), styles: { fontStyle: "bold" } }]]
       : [["Set up as", `Limited company, ${home.count} director${home.count > 1 ? "s" : ""}`], ["Salary each", m(home.salary)], ["Corporation Tax", m(-home.ct)], ["Kept in the company", m(home.retained)], ["Dividends each", m(home.dividends)], ["Tax and NI each (salary and dividends)", m(-(home.salaryTax + home.eeNi + home.dividendTax))], [{ content: "Take-home each", styles: { fontStyle: "bold" } }, { content: m(home.each), styles: { fontStyle: "bold" } }]];
-    doc.autoTable({ startY: L.y, margin: { left: A4.m, right: A4.m, bottom: A4.m + 8 }, body: rows, ...tableStyle([1]), columnStyles: { 0: { cellWidth: 90 }, 1: { halign: "right" } } });
-    L.y = doc.lastAutoTable.finalY + 4;
+    doc.autoTable(R({ body: rows }, [1]));
+    next();
   }
-  L.text("A planning estimate made with the free P&L planner from Cellar Door Hospitality. It isn't financial or tax advice: ask an accountant to check it before you sign a lease or tenancy. Tax rates are for 2026/27 (England, Wales and Northern Ireland).", { size: 8, color: C.muted });
+  L.text("A planning estimate made with the free P&L planner from Cellar Door Hospitality. It isn't financial or tax advice: ask an accountant to check it before you sign a lease, tenancy or agreement. Tax rates are for 2026/27 (England, Wales and Northern Ireland).", { size: 8, color: C.muted });
   footer(doc, `${p.name || "P&L plan"}  ·  P&L planner by Cellar Door Hospitality`);
   return doc.output("blob");
 }

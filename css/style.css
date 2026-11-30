@@ -410,8 +410,9 @@ textarea { overflow: hidden; resize: vertical; min-height: 64px; }
 .steps-mini { padding-left: 20px; margin: 10px 0; }
 .steps-mini li { margin-bottom: 6px; font-size: 15px; }
 .num-badge { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; background: var(--ink); color: var(--mustard); font-size: 14px; margin-right: 6px; vertical-align: 2px; }
-.pnl-tabs { grid-template-columns: repeat(4, 1fr); position: sticky; top: 62px; z-index: 3; }
-.pnl-tabs button { padding: 8px 2px; font-size: 14px; line-height: 1.15; }
+.pnl-tabs { grid-template-columns: repeat(5, 1fr); position: sticky; top: 62px; z-index: 3; }
+.pnl-tabs button { padding: 8px 1px; font-size: 14px; line-height: 1.15; }
+@media (max-width: 380px) { .pnl-tabs button { font-size: 12.5px; } }
 
 /* Headline numbers, always on show */
 .pnl-summary { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 8px; margin-bottom: 12px; }
@@ -509,3 +510,52 @@ table.heat .short { display: none; }
   table.heat th .sub { display: none; }
   table.heat td { padding: 7px 0; }
 }
+
+/* P&L planner v2 */
+.plan-bar { display: flex; align-items: center; gap: 4px 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.plan-bar select { flex: 1 1 160px; margin: 0; font-weight: 600; }
+.plan-bar .link { min-height: 44px; padding: 0 4px; }
+.tpl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 6px 0 14px; }
+.tpl { font: inherit; text-align: left; background: var(--card); border: 2px solid var(--ink); border-radius: var(--r); padding: 12px; cursor: pointer; min-height: 88px; display: flex; flex-direction: column; gap: 4px; color: var(--ink); }
+.tpl strong { font-family: var(--slab); font-weight: 400; font-size: 17px; line-height: 1.15; }
+.tpl span { font-size: 12.5px; color: var(--muted); line-height: 1.3; }
+.tpl:hover, .tpl:focus-visible { background: var(--mustard-soft); box-shadow: 3px 3px 0 var(--ink); }
+.tpl-mode { margin-bottom: 8px; }
+.line-card { border: 1px solid var(--line); border-radius: var(--r); padding: 8px 10px 0; margin-bottom: 8px; background: #fff; }
+.line-top { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+.line-top .link { flex-shrink: 0; min-height: 44px; font-size: 14px; }
+input.line-name { margin: 0; font-weight: 700; border-color: transparent; background: transparent; padding-left: 4px; }
+input.line-name:hover, input.line-name:focus { border-color: var(--line-strong); background: var(--card); }
+.row4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-items: end; }
+.row4 > label { min-width: 0; font-size: 14px; }
+.row4 select { margin-top: 4px; }
+@media (max-width: 560px) { .row4 { grid-template-columns: 1fr 1fr; } }
+.line-card .row3 > label { font-size: 14px; }
+.small-btn { padding: 8px 14px; min-height: 44px; font-size: 15px; margin: 2px 0 8px; }
+.season-pick { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
+.chip { font: inherit; font-size: 13px; font-weight: 600; border: 1.5px solid var(--ink); background: var(--card); border-radius: 999px; padding: 6px 12px; min-height: 44px; cursor: pointer; color: var(--ink); }
+.chip:hover { background: var(--mustard-soft); }
+.season-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.season-grid label { margin: 0; font-size: 12px; text-align: center; }
+.season-grid input { text-align: center; padding: 8px 2px; }
+@media (max-width: 480px) { .season-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.cost-flags { display: flex; flex-wrap: wrap; gap: 0 14px; }
+.cost-flags label.inline { font-size: 13px; }
+.cost-in.one { grid-template-columns: auto minmax(0, 1fr); }
+.pnl .line-top + .cost-in { margin-bottom: 4px; }
+.deal label.type { margin-bottom: 8px; }
+.deal legend { margin-bottom: 6px; }
+.pnl-summary .stat.warn { border-color: var(--bad); background: var(--bad-bg); }
+.pnl-summary .stat.warn strong { color: var(--bad); }
+.seg-int { background: #8C2852; }
+.take { background: var(--ink); color: #F4ECDD; border-radius: var(--r); padding: 12px 14px; margin-bottom: 10px; }
+.take .lbl { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--mustard); }
+.take strong { display: block; font-family: var(--slab); font-weight: 400; font-size: 30px; line-height: 1.1; }
+.take .sub { font-size: 13px; color: #D9CFBE; }
+svg.year-chart { width: 100%; height: auto; display: block; margin: 6px 0 10px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); }
+svg.year-chart rect.s { fill: #857760; opacity: .55; }
+svg.year-chart rect.p { fill: var(--ok); }
+svg.year-chart rect.l { fill: var(--bad); }
+svg.year-chart line { stroke: var(--ink); stroke-width: 1; }
+svg.year-chart text { font: 600 10px var(--sans, sans-serif); fill: var(--muted); text-anchor: middle; }
+svg.year-chart text.lg { text-anchor: start; font-size: 9.5px; text-transform: uppercase; letter-spacing: .05em; }
