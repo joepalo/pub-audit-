@@ -16,6 +16,7 @@ export function toolsHome(ctx) {
     <p class="muted">Quick calculators for running the pub. Like your audits, anything you save stays on this device.</p>
     <a class="card tool-row" href="#/tools/gp"><strong>GP calculator</strong><span class="muted small">Food and drinks: GP %, cash GP per serve, and the price you need to hit your target</span></a>
     <a class="card tool-row" href="#/tools/tronc"><strong>Tronc calculator</strong><span class="muted small">Split tips fairly by hours and role, with your rules written on a payout sheet you can print</span></a>
+    <a class="card tool-row" href="#/tools/pnl"><strong>P&amp;L planner</strong><span class="muted small">Plan the first year of a pub, bar, restaurant or café: profit, break-even, cash month by month with VAT, money to open and what you take home</span></a>
   </main>`;
 }
 
