@@ -122,11 +122,11 @@ export function gpView(ctx) {
     if (!items.length) { el.innerHTML = '<p class="muted small">Nothing saved yet. Save dishes and drinks to compare them here, lowest GP first.</p>'; return; }
     const target = Number(st.target);
     const rows = items.slice().sort((a, b) => a.pct - b.pct);
-    el.innerHTML = `<table class="r-table gp-tbl"><thead><tr><th>Item</th><th class="num">Cost</th><th class="num">Price</th><th class="num">GP</th><th></th></tr></thead><tbody>
+    el.innerHTML = `<div class="table-scroll"><table class="r-table gp-tbl"><thead><tr><th>Item</th><th class="num">Cost</th><th class="num">Price</th><th class="num">GP</th><th></th></tr></thead><tbody>
       ${rows.map((x) => `<tr><td>${esc(x.name || "Untitled")}<div class="muted small">${esc(x.kind)}</div></td><td class="num">${money(x.cost)}</td><td class="num">${money(x.price)}</td>
         <td class="num"><span class="${x.pct >= target ? "" : "warn-text"}">${pct(x.pct)}</span></td>
         <td class="num"><button class="link danger" data-del="${esc(x.id)}" aria-label="Remove ${esc(x.name || "item")}">Remove</button></td></tr>`).join("")}
-      </tbody></table>`;
+      </tbody></table></div>`;
     el.querySelectorAll("[data-del]").forEach((b) => b.addEventListener("click", () => {
       items = items.filter((x) => x.id !== b.dataset.del);
       save(pref, "gp-items", items);
@@ -209,13 +209,14 @@ export function troncView(ctx) {
             <label class="inline"><input type="radio" name="method" value="weighted" ${st.method !== "hours" ? "checked" : ""}> By hours, with role weightings</label>
             <label class="inline"><input type="radio" name="method" value="hours" ${st.method === "hours" ? "checked" : ""}> By hours only (every hour counts the same)</label>
           </fieldset>
-          <table class="r-table roles-tbl"><thead><tr><th>Role</th><th class="num">Weighting</th><th class="num">Included</th><th></th></tr></thead><tbody>
-            ${st.roles.map((r, i) => `<tr>
-              <td><input aria-label="Role name" data-role="${i}" name="rname" value="${esc(r.name)}"></td>
-              <td class="num"><input aria-label="Weighting for ${esc(r.name)}" data-role="${i}" name="rweight" type="number" inputmode="decimal" step="0.05" min="0" value="${esc(r.weight)}" ${st.method === "hours" ? "disabled" : ""}></td>
-              <td class="num"><input aria-label="Include ${esc(r.name)}" data-role="${i}" name="rinc" type="checkbox" ${r.included !== false ? "checked" : ""}></td>
-              <td class="num"><button type="button" class="link danger" data-delrole="${i}" aria-label="Remove role ${esc(r.name)}">✕</button></td></tr>`).join("")}
-          </tbody></table>
+          <div class="roles">
+            <div class="role-head small muted" aria-hidden="true"><span>Role</span><span>Weighting</span><span>Included</span><span></span></div>
+            ${st.roles.map((r, i) => `<div class="role-row">
+              <input aria-label="Role name" data-role="${i}" name="rname" value="${esc(r.name)}">
+              <label class="rw"><span class="rlbl">Weighting</span><input aria-label="Weighting for ${esc(r.name)}" data-role="${i}" name="rweight" type="number" inputmode="decimal" step="0.05" min="0" value="${esc(r.weight)}" ${st.method === "hours" ? "disabled" : ""}></label>
+              <label class="inline ri"><input aria-label="Include ${esc(r.name)}" data-role="${i}" name="rinc" type="checkbox" ${r.included !== false ? "checked" : ""}> <span class="rlbl">Included</span></label>
+              <button type="button" class="link danger del" data-delrole="${i}" aria-label="Remove role ${esc(r.name)}">✕</button></div>`).join("")}
+          </div>
           <button type="button" class="link" id="addRole">+ Add a role</button>
           <p class="muted small">A weighting of 1.2 means an hour in that role earns 20% more than an hour at 1.0. Untick a role to leave it out of the share.</p>
         </section>

@@ -112,11 +112,11 @@ const routes = [
 const toolCtx = () => ({ app, header, esc, toast, pref, fmtDate, pdfButtons, wirePdfButtons, deliver, uid: db.uid });
 
 // "Download PDF" (and "Share" where the phone supports sharing files).
-function pdfButtons(label = "Download PDF") {
+function pdfButtons(label = "Download PDF", { print = false } = {}) {
   return `<div class="no-print row pdf-row">
     <button class="btn" data-pdf="download">${label}</button>
     ${canShareFiles() ? '<button class="btn secondary" data-pdf="share">Share</button>' : ""}
-    <button class="link" data-pdf="print">Print</button></div>`;
+    ${print ? '<button class="link" data-pdf="print">Print</button>' : ""}</div>`;
 }
 function wirePdfButtons(make, filename) {
   app.querySelectorAll("[data-pdf]").forEach((b) => b.addEventListener("click", async () => {
@@ -145,6 +145,7 @@ async function router() {
     if (m) {
       window.scrollTo(0, 0);
       try { await fn(...m.slice(1)); } catch (e) { app.innerHTML = `${header("Something went wrong", "#/")}<main><p class="card">${esc(e.message)}</p></main>`; }
+      app.querySelectorAll("textarea").forEach(autogrow);
       if (firstRoute) firstRoute = false; else app.querySelector("h1")?.focus({ preventScroll: true });
       if (pendingToast) { toast(pendingToast); pendingToast = null; }
       return;
@@ -188,7 +189,7 @@ async function home() {
       <p class="kicker">Pub Audit · by Cellar Door</p>
       <h2>Free pub audits for independents and small operators.</h2>
       <p class="hero-lead">Know what to check, what needs fixing first, and how to follow it up.</p>
-      <p class="small">${countQuestions()} checks for England and Wales, from the law to the welcome, each marked as a legal requirement, good practice or pub standard. Do the whole pub or just one area, add photos, and leave with an action plan for your team. Free, no account, and everything stays on your phone.</p>
+      <p class="small">${countQuestions()} checks across England and Wales (each pub sees the ones for its country), from the law to the welcome, each marked as a legal requirement, good practice or pub standard. Do the whole pub or just one area, add photos, and leave with an action plan for your team. Free, no account, and everything stays on your phone.</p>
       <div class="hero-actions"><a class="btn" href="#/new">Start a new audit</a>
       ${hasSample ? "" : '<button class="link" id="trySample">or try a sample audit</button>'}</div>
     </section>
@@ -619,7 +620,7 @@ function actionCard(x, prLabel) {
         ${["open", "in-progress", "done"].map((s) => `<option value="${s}" ${x.status === s ? "selected" : ""}>${s === "in-progress" ? "In progress" : s[0].toUpperCase() + s.slice(1)}</option>`).join("")}
       </select></label>
     </div>
-    <label>Notes<input name="notes" value="${esc(x.notes)}"></label>
+    <label>Notes<textarea name="notes" rows="2">${esc(x.notes)}</textarea></label>
   </article>`;
 }
 
@@ -645,7 +646,7 @@ async function reportView(id) {
   const label = { yes: "Yes", partial: "Partly", no: "No", na: "N/A" };
   app.innerHTML = `${header("Report", `#/audit/${a.id}`)}
   <main class="report">
-    ${pdfButtons()}
+    ${pdfButtons("Download PDF", { print: true })}
     <section class="r-head">
       <div class="r-brand"><img src="img/wordmark-on-light.svg" alt="Cellar Door Hospitality"><span>Pub Audit report</span></div>
       <h2>${esc(a.site)}</h2>
@@ -659,11 +660,11 @@ async function reportView(id) {
     <p>Last audit ${fmtDate(prev.date)} (${esc(scopeLabel(prev.scope))}): ${cmp.prevPct ?? "—"}%, now ${cmp.pct ?? "—"}% ${delta(cmp.delta)}. ${cmp.fixed.length} fixed, ${cmp.repeat.length} repeat, ${cmp.newIssues.length} new.</p>
     ${cmp.repeat.length ? `<p><strong>Repeat issues</strong></p><ul>${cmp.repeat.map((x) => `<li>${esc(x.q.q)} <span class="muted small">· ${esc(x.section)}</span></li>`).join("")}</ul>` : ""}` : ""}
     <h3>Scores by section</h3>
-    <table class="r-table">
+    <div class="table-scroll"><table class="r-table sec-tbl">
       <tr><th>Section</th><th>Area</th><th class="num">Score</th><th class="num">Answered</th></tr>
       ${s.bySection.map((x) => `<tr><td>${esc(x.title)}</td><td>${esc(x.area)}</td><td class="num">${x.pct != null ? x.pct + "%" : "—"}${cmp ? " " + delta(cmp.bySection[x.id]?.delta) : ""}</td><td class="num">${x.answered}/${x.total}</td></tr>`).join("")}
       ${AREAS.filter((ar) => s.byArea[ar]).map((ar) => `<tr class="total"><td>${ar}</td><td></td><td class="num">${s.byArea[ar].pct != null ? s.byArea[ar].pct + "%" : "—"}</td><td></td></tr>`).join("")}
-    </table>
+    </table></div>
     <h3>Findings</h3>
     ${findings.length ? findings.map((f) => `<div class="finding">
       <div class="f-top"><span class="ans ${f.e.answer || ""}">${label[f.e.answer] || "Not answered"}</span> <span class="muted small">${esc(f.sec.title)} · ${KIND_LABEL[f.q.kind]}${f.q.critical ? " · Critical" : ""}</span></div>
@@ -742,7 +743,7 @@ function backup() {
     </section>
     <section class="card">
       <h3>Restore from a backup</h3>
-      <p class="muted">Adds the audits from a backup file. Audits with the same ID are replaced.</p>
+      <p class="muted">Adds the audits from a backup file. Audits with the same ID are replaced. If the backup includes shift cards, a GP list or a tronc team, those replace the ones on this device.</p>
       <label class="btn secondary">Choose backup file<input type="file" accept="application/json,.json" id="imp" hidden></label>
     </section>
   </main>`;
@@ -759,20 +760,28 @@ function backup() {
     toast(`Backup of ${data.audits.length} audit(s) downloaded`);
   });
   document.getElementById("imp").addEventListener("change", async (e) => {
+    const file = e.target.files[0];
     try {
-      const json = JSON.parse(await e.target.files[0].text());
+      if (!file) return;
+      let json;
+      try { json = JSON.parse(await file.text()); } catch { throw new Error("That file isn't a Pub Audit backup. Choose the .json file you downloaded from this page."); }
       const n = await db.importAll(json);
-      const t = json.tools || {};
-      if (t.gpItems) pref.set("gp-items", t.gpItems);
-      if (t.gpState) pref.set("gp-state", t.gpState);
-      if (t.tronc) pref.set("tronc", t.tronc);
-      if (t.cards) pref.set("cards", t.cards);
+      const t = json.tools && typeof json.tools === "object" ? json.tools : {};
+      const keys = { gpItems: "gp-items", gpState: "gp-state", tronc: "tronc", cards: "cards" };
+      for (const [k, name] of Object.entries(keys)) {
+        if (typeof t[k] !== "string") continue;
+        try { JSON.parse(t[k]); pref.set(name, t[k]); } catch { /* skip a damaged tool entry */ }
+      }
       pendingToast = `Restored ${n} audit${n === 1 ? "" : "s"}`;
       location.hash = "#/";
     } catch (err) { toast(err.message); }
+    finally { e.target.value = ""; }
   });
 }
 
+// Notes boxes grow to fit what's typed, so nothing is hidden.
+function autogrow(t) { if (!t.offsetParent) return; t.style.height = "auto"; t.style.height = t.scrollHeight + 2 + "px"; }
+document.addEventListener("input", (e) => { if (e.target.tagName === "TEXTAREA") autogrow(e.target); });
 window.addEventListener("hashchange", router);
 router();
 

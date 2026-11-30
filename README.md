@@ -6,17 +6,18 @@ A front and back of house pub audit for England and Wales, built by Cellar Door 
 
 ## What it does
 
-- **119 checks across 15 sections**, from the street outside to the cellar, kitchen, fire safety and HR.
+- **181 checks across 24 sections**, from the street outside to the cellar, kitchen, fire safety, HR, letting rooms and the guest experience (Good Pub Standards).
 - **Audit the whole site or just part of it.** Pick Full site, Front or Back of house, Food safety, Licensing and alcohol, Health, safety and fire, People and HR, Guest experience, Legal compliance, or choose your own sections. A "legal checks only" switch works with any of them, and you can change what's included part-way through without losing answers.
 - **Progress over time.** Each audit is compared with the last one for the same pub: score change, section by section changes, what's been fixed, repeat issues and new issues. A history page charts the score over time.
 - **Try it in seconds.** "Try a sample audit" loads two made-up audits of a fictional pub, a month apart, with photos, a critical issue and an action plan. One tap removes them.
 - **Private by design.** Everything is stored only in the browser on the device you use (IndexedDB). There are no accounts and no server, and nothing is sent anywhere. The app explains this on the home screen, nudges you to add it to your home screen, and reminds you to download a backup if you haven't in 30 days.
-- **The law and guidance behind every check.** Each one is marked as law or good practice, cites its source (Licensing Act 2003, the Fire Safety Order, food hygiene regulations, HSE guidance and others), and says what good looks like.
+- **The law and guidance behind every check.** Each one is marked as a legal requirement, good practice or a pub standard, cites its source (Licensing Act 2003, the Fire Safety Order, food hygiene regulations, HSE guidance and others), and says what good looks like.
 - **England and Wales.** Choose the country and the audit adjusts. Wales adds the mandatory food hygiene rating display, the 65p minimum unit price and its workplace recycling rules. England adds voluntary hygiene rating display and Simpler Recycling.
 - **Scores** by section, by front and back of house, and overall. A failed **critical** item, such as a blocked fire exit or a fridge above 8°C, overrides the score, so a pub can't look "Good" while something dangerous is happening.
 - **Photos** on any check, taken with the phone camera and compressed before saving.
 - **An action plan built automatically** from every No or Partly answer. Deadlines are set by risk: critical items immediately, legal items within 7 days, good practice within 30. Owners, dates and status can all be edited, and you can add your own actions.
-- **A printable report** with scores, findings, photos, the action plan and sign-off lines. Save it as a PDF from the print menu.
+- **PDF reports** made on the phone: the full report with scores, findings, photos and sign-off lines, or just the action plan to hand to the team.
+- **Tools:** a GP calculator for food and drinks, a tronc calculator with the tipping law rules, and six shift cards (opening, briefing, peak, event, close, recovery) with blank editable PDF versions.
 - **Private by design.** Audits and photos are stored only on the device, using IndexedDB. Nothing is uploaded. A backup file can be downloaded and restored.
 - **Works offline** once it's been opened, so it still works in a cellar with no signal. It can be added to the home screen like an app.
 

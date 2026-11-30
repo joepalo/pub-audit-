@@ -85,7 +85,7 @@ details p { margin: 6px 0; font-size: 14px; }
 .answers button.yes.on { background: var(--ok); border-color: var(--ok); color: #fff; }
 .answers button.partial.on { background: var(--warn); border-color: var(--warn); color: #fff; }
 .answers button.no.on { background: var(--bad); border-color: var(--bad); color: #fff; }
-.answers button.na.on { background: #7b848d; border-color: #7b848d; color: #fff; }
+.answers button.na.on { background: #5c646c; border-color: #5c646c; color: #fff; }
 .photo-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
 .thumbs { display: flex; gap: 8px; flex-wrap: wrap; }
 .thumb { position: relative; }
@@ -316,7 +316,9 @@ header.bar .back { display: inline-flex; align-items: center; justify-content: c
 header.bar h1:focus:not(:focus-visible) { outline: none; }
 /* Report fits a 320px screen */
 .report, .report .r-table { max-width: 100%; }
-.report .r-table { table-layout: auto; overflow-wrap: anywhere; }
+.report .r-table { table-layout: auto; }
+.report .r-table td { overflow-wrap: break-word; }
+.report .r-table th { white-space: nowrap; }
 .report img { max-width: 100%; height: auto; }
 .pdf-row { align-items: center; margin: 4px 0 14px; }
 .pdf-row .link { flex: 0 0 auto; padding: 10px 6px; }
@@ -352,3 +354,46 @@ h4.sub { margin: 6px 0 6px; font-size: 14px; color: var(--muted); }
   .tronc-table th:nth-child(2), .tronc-table td:nth-child(2) { max-width: 76px; overflow-wrap: anywhere; }
 }
 @media print { .tronc-table th:nth-child(6), .tronc-table td:nth-child(6) { display: table-cell; } }
+
+/* QA fixes, 30 Nov 2026 */
+input:not([type=checkbox]):not([type=radio]):not([type=file]), select { min-height: 44px; }
+select { max-width: 100%; }
+input[type=checkbox], input[type=radio] { width: 22px !important; height: 22px; flex-shrink: 0; accent-color: var(--ink); }
+label.inline { min-height: 44px; }
+.row2, .row3 { align-items: end; }
+.row2 > label, .row3 > label, .grid3 > label { min-width: 0; }
+textarea { overflow: hidden; resize: vertical; min-height: 64px; }
+#toast { max-width: calc(100vw - 28px); width: max-content; text-align: center; bottom: max(16px, env(safe-area-inset-bottom)); }
+.link.danger[data-delp], .link.danger[data-delrole], .link.danger[data-del] { min-width: 44px; min-height: 44px; padding: 0 6px; }
+.gp-tbl th:last-child, .gp-tbl td:last-child { padding-right: 0; }
+/* Tronc roles: a row per role, stacked on phones */
+.roles { margin: 8px 0; }
+.role-head, .role-row { display: grid; grid-template-columns: minmax(0,1fr) 96px 92px 44px; gap: 8px; align-items: center; }
+.role-head { padding: 0 0 4px; border-bottom: 2px solid var(--ink); text-transform: uppercase; font-size: 12px; }
+.role-row { padding: 6px 0; border-bottom: 1px solid var(--line); }
+.role-row input { margin: 0; }
+.role-row .rw { margin: 0; }
+.role-row .rw input { text-align: right; }
+.role-row .ri { margin: 0; font-weight: 600; }
+.role-row .rlbl { display: none; }
+@media (max-width: 520px) {
+  .role-head { display: none; }
+  .role-row { grid-template-columns: minmax(0,1fr) auto 44px; grid-template-areas: "name name name" "w inc del"; }
+  .role-row input[name=rname] { grid-area: name; }
+  .role-row .rw { grid-area: w; display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+  .role-row .rw input { width: 88px; }
+  .role-row .ri { grid-area: inc; font-size: 14px; }
+  .role-row .del { grid-area: del; }
+  .role-row .rlbl { display: inline; }
+  .team-row { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+  .team-row input[name=name] { grid-column: 1 / -1; }
+}
+.tronc-table th:nth-child(2), .tronc-table td:nth-child(2) { overflow-wrap: normal; word-break: normal; }
+/* Wide screens: line the header up with the page */
+@media (min-width: 880px) { header.bar { padding-left: calc((100% - 820px) / 2 + 14px); padding-right: calc((100% - 820px) / 2 + 14px); } }
+@media (max-width: 360px) {
+  .report .r-table { font-size: 13px; }
+  .report .r-table th { font-size: 11px; letter-spacing: 0; }
+  .report .r-table th, .report .r-table td { padding: 6px 4px; }
+}
+@media (max-width: 360px) { .sec-tbl th:nth-child(2), .sec-tbl td:nth-child(2) { display: none; } }
