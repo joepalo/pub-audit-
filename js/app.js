@@ -189,7 +189,7 @@ async function home() {
       <p class="kicker">Pub Audit · by Cellar Door</p>
       <h2>Free pub audits for independents and small operators.</h2>
       <p class="hero-lead">Know what to check, what needs fixing first, and how to follow it up.</p>
-      <p class="small">${countQuestions()} checks across England and Wales, each marked as a legal requirement, good practice or pub standard. Audit the whole pub or one area, add photos, and download an action plan for your team. Free, no login, and everything stays on your phone.</p>
+      ${real.length ? "" : `<p class="small">${countQuestions()} checks across England and Wales, each marked as a legal requirement, good practice or pub standard. Audit the whole pub or one area, add photos, and download an action plan for your team. Free, no login, and everything stays on your phone.</p>`}
       <div class="hero-actions"><a class="btn" href="#/new">Start a new audit</a>
       ${hasSample ? "" : '<button class="link" id="trySample">or try a sample audit</button>'}</div>
     </section>
@@ -268,7 +268,7 @@ function newAudit() {
   <main>
     <form class="card form" id="newForm">
       <label>Pub or site name<input name="site" required placeholder="e.g. The Fox &amp; Lantern"></label>
-      <label>Auditor<input name="auditor" placeholder="Your name"></label>
+      <label>Auditor<input name="auditor" placeholder="Your name (optional)"></label>
       <label>Date<input name="date" type="date" value="${today()}" required></label>
       <label>Country (sets which laws apply)
         <select name="nation"><option value="W">Wales</option><option value="E">England</option></select>

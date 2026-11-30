@@ -92,7 +92,7 @@ details p { margin: 6px 0; font-size: 14px; }
 .thumb img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); display: block; }
 .thumb button { position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; border-radius: 50%; border: 0; background: var(--bad); color: #fff; font-weight: 700; cursor: pointer; line-height: 1; }
 .pager { display: flex; justify-content: space-between; gap: 10px; margin-top: 16px; }
-.pager .btn { max-width: 48%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pager .btn { flex: 1 1 0; max-width: 48%; white-space: normal; line-height: 1.25; font-size: 14px; padding: 10px 12px; display: flex; align-items: center; justify-content: center; text-align: center; }
 .act label { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin-top: 6px; }
 .act .issue { margin: 4px 0; font-weight: 600; }
 .act[data-status="done"] { opacity: .6; }
@@ -130,6 +130,7 @@ label.inline input { width: auto; margin: 0; }
 .signoff span { display: block; border-bottom: 1px solid #999; height: 40px; }
 @media (max-width: 520px) {
   .grid3 { grid-template-columns: 1fr 1fr; }
+  .grid3 > label:nth-child(3) { grid-column: 1 / -1; }
   .answers button { padding: 13px 2px; }
 }
 @media print {
