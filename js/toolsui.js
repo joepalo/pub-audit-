@@ -269,10 +269,10 @@ export function troncView(ctx) {
         · Total <strong>${money(total)}</strong>
         <span class="muted small">(card ${money(Number(st.card) || 0)}, cash ${money(Number(st.cash) || 0)}, service charge ${money(Number(st.service) || 0)})</span></p>
       <p class="small"><strong>Rules:</strong> ${rules}${excRoles.length ? ` Not included: ${excRoles.map((x) => esc(x.name)).join(", ")}.` : ""}</p>
-      ${r.points > 0 && total > 0 ? `<table class="r-table"><thead><tr><th>Name</th><th>Role</th><th class="num">Hours</th><th class="num">Share</th><th class="num">Pay</th><th class="num">Per hour</th></tr></thead><tbody>
+      ${r.points > 0 && total > 0 ? `<div class="table-scroll"><table class="r-table tronc-table"><thead><tr><th>Name</th><th>Role</th><th class="num">Hours</th><th class="num">Share</th><th class="num">Pay</th><th class="num">Per hour</th></tr></thead><tbody>
         ${r.rows.map((x) => `<tr class="${x.points ? "" : "muted"}"><td>${esc(x.name)}</td><td>${esc(x.role)}</td><td class="num">${x.hours}</td><td class="num">${x.points ? pct(x.pct) : "Not included"}</td><td class="num">${money(x.pay)}</td><td class="num">${x.perHour ? money(x.perHour) : "—"}</td></tr>`).join("")}
         <tr class="total"><td>Total</td><td></td><td class="num">${r.rows.reduce((t, x) => t + (x.points ? x.hours : 0), 0)}</td><td class="num">100%</td><td class="num">${money(paid.reduce((t, x) => t + x.pay, 0))}</td><td></td></tr>
-        </tbody></table>
+        </tbody></table></div>
         <p class="small muted">Rounded to the penny. Payouts always add up to the total.</p>`
         : '<p class="muted">Add the tips and at least one person with hours to see the split.</p>'}
       ${payBy ? `<p class="small"><strong>Pay by ${fmtDate(payBy)}</strong> (the end of the month after the tips were received).</p>` : ""}

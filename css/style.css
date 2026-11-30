@@ -342,3 +342,13 @@ h4.sub { margin: 6px 0 6px; font-size: 14px; color: var(--muted); }
 .ci .fix label { font-size: 14px; margin-bottom: 8px; }
 .ci .fix label.inline { display: flex; gap: 8px; align-items: center; margin: 0; }
 .ci .fix input[type=checkbox] { width: auto; margin: 0; }
+.table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.tronc-table { font-size: 14px; width: 100%; }
+.tronc-table th, .tronc-table td { padding: 7px 6px 7px 0; }
+.tronc-table td.num, .tronc-table th.num { white-space: nowrap; }
+@media (max-width: 400px) {
+  .tronc-table { font-size: 13px; }
+  .tronc-table th:nth-child(6), .tronc-table td:nth-child(6) { display: none; }
+  .tronc-table th:nth-child(2), .tronc-table td:nth-child(2) { max-width: 76px; overflow-wrap: anywhere; }
+}
+@media print { .tronc-table th:nth-child(6), .tronc-table td:nth-child(6) { display: table-cell; } }
