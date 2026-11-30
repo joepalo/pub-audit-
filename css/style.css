@@ -398,3 +398,114 @@ textarea { overflow: hidden; resize: vertical; min-height: 64px; }
   .report .r-table th, .report .r-table td { padding: 6px 4px; }
 }
 @media (max-width: 360px) { .sec-tbl th:nth-child(2), .sec-tbl td:nth-child(2) { display: none; } }
+
+/* ───────────── P&L planner ───────────── */
+.pnl .hint { display: block; font-weight: 400; font-size: 13px; color: var(--muted); margin-top: 4px; line-height: 1.35; }
+.pnl .unit { font-weight: 400; color: var(--muted); font-size: 13px; }
+.pnl h4 { margin: 18px 0 4px; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.pnl .center { text-align: center; }
+.pnl .row2, .pnl .row3 { align-items: start; }
+.pnl-intro { border: 2px solid var(--ink); box-shadow: 4px 4px 0 var(--mustard); }
+.pnl-intro h2 { font-size: 24px; }
+.steps-mini { padding-left: 20px; margin: 10px 0; }
+.steps-mini li { margin-bottom: 6px; font-size: 15px; }
+.num-badge { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; background: var(--ink); color: var(--mustard); font-size: 14px; margin-right: 6px; vertical-align: 2px; }
+.pnl-tabs { grid-template-columns: repeat(4, 1fr); position: sticky; top: 62px; z-index: 3; }
+.pnl-tabs button { padding: 8px 2px; font-size: 14px; line-height: 1.15; }
+
+/* Headline numbers, always on show */
+.pnl-summary { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.pnl-summary .stat { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 10px 12px; min-width: 0; }
+.pnl-summary .stat.big { background: var(--ink); color: var(--paper, #F4ECDD); border-color: var(--ink); }
+.stat .lbl, .cash-head .lbl { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.stat.big .lbl { color: var(--mustard); }
+.stat strong, .cash-head strong { display: block; font-family: var(--slab); font-weight: 400; font-size: 22px; line-height: 1.15; margin: 2px 0; overflow-wrap: anywhere; }
+.stat.big strong { font-size: 28px; }
+.stat.big.neg strong { color: #FF9C8F; }
+.stat .sub, .cash-head .sub { display: block; font-size: 12px; color: var(--muted); line-height: 1.3; }
+.stat.big .sub { color: #D9CFBE; }
+@media (max-width: 560px) {
+  .pnl-summary { grid-template-columns: 1fr 1fr; }
+  .pnl-summary .stat.big { grid-column: 1 / -1; }
+}
+
+/* Running costs: label, £ amount, how often */
+.cost-row { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.cost-row:last-of-type { border-bottom: 0; }
+.cost-label { display: block; font-weight: 600; margin: 0 0 4px; }
+.cost-label.custom { display: flex; gap: 8px; align-items: center; }
+.cost-label.custom input { margin: 0; }
+.cost-in { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 8.5em); gap: 6px; align-items: center; }
+.cost-in .pre { font-weight: 700; color: var(--muted); }
+.cost-in input, .cost-in select { margin: 0; }
+.rent-in, .pnl .cost-in + .hint { margin-bottom: 12px; }
+.rent-in { grid-template-columns: 4.5em auto minmax(0, 1fr) minmax(0, 8.5em); }
+.pnl .cost-in:has(#loanAmt) { grid-template-columns: 8.5em auto minmax(0, 1fr) minmax(0, 8.5em); }
+.pnl .cost-in .cost-label { margin: 0; }
+@media (max-width: 420px) {
+  .rent-in, .pnl .cost-in:has(#loanAmt) { grid-template-columns: auto minmax(0, 1fr) minmax(0, 8em); }
+  .rent-in .cost-label, .pnl .cost-in:has(#loanAmt) .cost-label { grid-column: 1 / -1; }
+}
+.card-fee { margin-top: 14px; }
+
+table.mini { width: 100%; border-collapse: collapse; font-size: 14px; margin: 8px 0; }
+table.mini td { padding: 5px 0; border-bottom: 1px solid var(--line); }
+table.mini .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+table.mini tr.total td { font-weight: 700; border-top: 2px solid var(--ink); border-bottom: 0; }
+table.mini tr.sub td { font-weight: 700; }
+.staff-out { background: var(--sunken); border-radius: var(--r); padding: 4px 12px; margin-top: 10px; }
+
+/* Where each £1 goes */
+.bar { display: flex; height: 34px; border-radius: 6px; overflow: hidden; border: 2px solid var(--ink); margin: 8px 0 10px; }
+.bar span { display: block; height: 100%; }
+.seg-cogs { background: #857760; } .seg-staff { background: #1C1F24; } .seg-run { background: #EE7D2C; } .seg-rent { background: #C84B7A; } .seg-profit { background: #2C6B45; }
+.legend { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; font-size: 14px; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+
+.pnl-table td:first-child { overflow-wrap: break-word; }
+.pnl-table td.num, .pnl-table th.num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pnl-table tr.sub td { font-weight: 700; border-top: 1px solid var(--ink); }
+.pnl-table tr.total td { font-weight: 700; border-top: 2px solid var(--ink); background: var(--mustard-soft, #FBEBC3); }
+.pnl-table .ind { display: inline-block; width: 10px; }
+@media (max-width: 420px) {
+  .pnl-table { font-size: 13px; }
+  .pnl-table th, .pnl-table td { padding: 6px 3px; }
+}
+
+/* What-if grid */
+table.heat { width: 100%; border-collapse: separate; border-spacing: 3px; font-size: 13px; font-variant-numeric: tabular-nums; }
+table.heat th { font-size: 12px; color: var(--muted); font-weight: 700; text-align: center; white-space: nowrap; }
+table.heat th[scope=row] { text-align: left; padding-right: 4px; }
+table.heat th .sub { display: block; font-weight: 400; }
+table.heat td { text-align: center; padding: 8px 2px; border-radius: 5px; white-space: nowrap; color: var(--ink); }
+table.heat td.pos { background: rgba(44, 107, 69, var(--a)); }
+table.heat td.neg { background: rgba(196, 38, 26, var(--a)); }
+table.heat td.plan { outline: 2.5px solid var(--ink); font-weight: 700; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+@media (max-width: 420px) { table.heat { font-size: 11.5px; border-spacing: 2px; } table.heat td { padding: 7px 1px; } }
+
+ul.tips { padding-left: 18px; margin: 6px 0; } ul.tips li { margin-bottom: 6px; font-size: 14px; }
+
+/* Cash */
+.cash-head { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+.cash-head > div { background: var(--sunken); border-radius: var(--r); padding: 10px 12px; }
+.cash-head.neg > div:first-child { background: var(--bad-bg); }
+.cash-head.neg > div:first-child strong { color: var(--bad); }
+#homeOut .cash-head { grid-template-columns: 1fr; }
+#homeOut .cash-head > div { background: var(--ink); color: var(--paper, #F4ECDD); }
+#homeOut .cash-head .lbl { color: var(--mustard); } #homeOut .cash-head .sub { color: #D9CFBE; }
+svg.cash-chart { width: 100%; height: auto; display: block; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); }
+svg.cash-chart polyline { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; }
+svg.cash-chart .zero { stroke: var(--bad); stroke-dasharray: 4 4; stroke-width: 1.2; }
+svg.cash-chart circle { fill: var(--orange, #EE7D2C); stroke: var(--ink); stroke-width: 1.5; }
+.cash-table td, .cash-table th { white-space: nowrap; font-variant-numeric: tabular-nums; }
+@media (max-width: 420px) { .cash-table { font-size: 12px; } .cash-table th, .cash-table td { padding: 5px 3px; } }
+table.heat .short { display: none; }
+@media (max-width: 480px) { table.heat .full { display: none; } table.heat .short { display: inline; } }
+@media (max-width: 360px) { .pnl-table .wk { display: none; } }
+@media (max-width: 360px) {
+  table.heat { font-size: 11px; border-spacing: 2px; }
+  table.heat th { font-size: 10.5px; }
+  table.heat th .sub { display: none; }
+  table.heat td { padding: 7px 0; }
+}

@@ -3,6 +3,7 @@ import { scoreAudit, scoreSection, questionsFor, buildActions, actionSummary, AU
 import { createSamples } from "./sample.js";
 import * as db from "./db.js";
 import { toolsHome, gpView, troncView } from "./toolsui.js";
+import { pnlView } from "./pnlui.js";
 import { auditPdf, deliver, canShareFiles, fileSafe } from "./pdf.js";
 import { cardsHome, cardStart, cardView } from "./cardsui.js";
 
@@ -105,6 +106,7 @@ const routes = [
   [/^#\/tools$/, () => toolsHome(toolCtx())],
   [/^#\/tools\/gp$/, () => gpView(toolCtx())],
   [/^#\/tools\/tronc$/, () => troncView(toolCtx())],
+  [/^#\/tools\/pnl$/, () => pnlView(toolCtx())],
   [/^#\/cards$/, () => cardsHome(toolCtx())],
   [/^#\/cards\/new\/([\w-]+)$/, (c) => cardStart(toolCtx(), c)],
   [/^#\/cards\/r\/([\w-]+)$/, (id) => cardView(toolCtx(), id)],
@@ -211,6 +213,7 @@ async function home() {
       <a class="card tool-row" href="#/cards"><strong>Shift cards</strong><span class="muted small">Opening walk, briefing sheet, peak reset, event day, close and service recovery</span></a>
       <a class="card tool-row" href="#/tools/gp"><strong>GP calculator</strong><span class="muted small">Food and drinks GP, and the price you need to hit your target</span></a>
       <a class="card tool-row" href="#/tools/tronc"><strong>Tronc calculator</strong><span class="muted small">Share tips by hours and role, and print a payout sheet</span></a>
+      <a class="card tool-row" href="#/tools/pnl"><strong>P&amp;L planner</strong><span class="muted small">Plan a year's profit, break-even, cash and take-home</span></a>
     </div>
     <details class="card data-note"><summary><strong>How your data is stored</strong></summary>
       <ul class="small">
