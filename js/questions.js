@@ -403,7 +403,7 @@ export const sections = [
   },
   {
     id: "experience", area: "Good Pub Standards", title: "Service and the team",
-    intro: "Guests forgive a wait more readily than indifference.",
+    intro: "People don't mind a short wait if someone greets them properly and tells them what's happening.",
     questions: [
       { id: "exp-01", q: "Guests are greeted within one minute of arriving", kind: "std", ref: "Pub standard: what guests see, feel and remember", nation: "EW", critical: false,
         guide: "Eye contact and a greeting even when the bar is busy.", action: "Coach the team on greeting standards; consider a host at peak times." },
@@ -421,7 +421,7 @@ export const sections = [
   },
   {
     id: "atmosphere", area: "Good Pub Standards", title: "Atmosphere and the session",
-    intro: "Atmosphere isn't installed at opening and left alone.",
+    intro: "Lighting, music and temperature need changing as the pub fills up. Check them at each session change, not just at opening.",
     questions: [
       { id: "std-at-01", q: "The room is set for the session in front of you, and adjusted as it fills and empties", kind: "std", ref: "Pub standard: what guests see, feel and remember", nation: "EW", critical: false,
         guide: "Lunch, after work, family dinner and Friday night each feel different: light, music, pace, furniture and zoning changed on purpose.", action: "Agree what each main session should feel like and brief it at the start of shifts." },
@@ -444,7 +444,7 @@ export const sections = [
       { id: "std-dr-02", q: "Every serve looks right: correct, clean glass, consistent measures, garnish and presentation", kind: "std", ref: "Pub standard: what guests see, feel and remember", nation: "EW", critical: false,
         guide: "Branded glass where there is one, no chips or smells, recipes followed so the second one matches the first.", action: "Set out the perfect serve for the top ten drinks." },
       { id: "std-dr-03", q: "No-and-low and adult soft drinks get a proper glass, garnish and place on the menu", kind: "std", ref: "Pub standard: what guests see, feel and remember", nation: "EW", critical: false,
-        guide: "Alcohol-free choices feel like a choice, not a consolation, and the team can recommend one.", action: "Add a no-and-low section to the menu and train one perfect serve." },
+        guide: "Alcohol-free options are priced and served properly, and anyone behind the bar can name and recommend one.", action: "Add a no-and-low section to the menu and train one perfect serve." },
       { id: "std-dr-04", q: "The range is tight enough to stay fresh, with a local or seasonal hero the team can talk about", kind: "std", ref: "Pub standard: what guests see, feel and remember", nation: "EW", critical: false,
         guide: "Core favourites guests rely on, plus something with a story. Nothing kept on that sells too slowly to stay at its best.", action: "Review slow lines and choose one local product to champion." },
       { id: "std-dr-05", q: "The back bar is set for the session: the right products easy to see, no clutter", kind: "std", ref: "Pub standard: what guests see, feel and remember", nation: "EW", critical: false,

@@ -189,7 +189,7 @@ async function home() {
       <p class="kicker">Pub Audit · by Cellar Door</p>
       <h2>Free pub audits for independents and small operators.</h2>
       <p class="hero-lead">Know what to check, what needs fixing first, and how to follow it up.</p>
-      <p class="small">${countQuestions()} checks across England and Wales (each pub sees the ones for its country), from the law to the welcome, each marked as a legal requirement, good practice or pub standard. Do the whole pub or just one area, add photos, and leave with an action plan for your team. Free, no account, and everything stays on your phone.</p>
+      <p class="small">${countQuestions()} checks across England and Wales, each marked as a legal requirement, good practice or pub standard. Audit the whole pub or one area, add photos, and download an action plan for your team. Free, no login, and everything stays on your phone.</p>
       <div class="hero-actions"><a class="btn" href="#/new">Start a new audit</a>
       ${hasSample ? "" : '<button class="link" id="trySample">or try a sample audit</button>'}</div>
     </section>

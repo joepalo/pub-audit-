@@ -21,7 +21,7 @@ export const CARDS = [
   },
   {
     id: "briefing", title: "The session briefing", short: "Briefing",
-    intro: "Five minutes that make the next few hours easier. Fill in today's sheet, then cover each point.",
+    intro: "Five minutes before each session. Fill in today's sheet, then go through each point and flag anything the team needs to watch.",
     sheet: true,
     items: [
       "Today's bookings, groups and access needs shared",
@@ -69,8 +69,8 @@ export const CARDS = [
     ],
   },
   {
-    id: "close", title: "The close that helps tomorrow", short: "Close",
-    intro: "A good close is the first part of the next opening.",
+    id: "close", title: "Clean close, calm open", short: "Close",
+    intro: "A few minutes sorting the small stuff tonight saves a scramble at the next opening.",
     items: [
       "Warm, unhurried goodbyes",
       "Frontage, garden and smoking areas cleared",
@@ -86,7 +86,7 @@ export const CARDS = [
   },
   {
     id: "recovery", title: "Service recovery", short: "Recovery",
-    intro: "A calm route from a problem back to trust. Use one card per incident.",
+    intro: "When service goes wrong, sort the guest out properly and note what happened. One card per incident.",
     incident: true,
     items: [
       "Listened without interrupting",
