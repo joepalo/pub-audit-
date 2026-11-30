@@ -535,15 +535,19 @@ export async function blankCardsPdf({ site = "" }) {
 export async function weekBriefingPdf({ start, site = "", h }) {
   const doc = await newDoc("Weekly briefing pack");
   const c = CARDS.find((x) => x.id === "briefing");
-  const d0 = new Date(start + "T12:00:00");
+  // With no start date, the pack is undated (Monday to Sunday) for printing and reuse.
+  const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+  const d0 = start ? new Date(start + "T12:00:00") : null;
   for (let i = 0; i < 7; i++) {
-    const d = new Date(d0); d.setDate(d0.getDate() + i);
-    const iso = d.toISOString().slice(0, 10);
-    const day = d.toLocaleDateString("en-GB", { weekday: "long" });
+    let day = DAYS[i], sub = "Date: ______________", p = day.toLowerCase();
+    if (d0) {
+      const d = new Date(d0); d.setDate(d0.getDate() + i);
+      const iso = d.toISOString().slice(0, 10);
+      day = d.toLocaleDateString("en-GB", { weekday: "long" }); sub = h.fmtDate(iso); p = iso.replace(/-/g, "");
+    }
     if (i) doc.addPage();
     const L = layout(doc);
-    await pageTop(doc, L, `${day} briefing`, h.fmtDate(iso), site);
-    const p = iso.replace(/-/g, "");
+    await pageTop(doc, L, `${day} briefing`, sub, site);
     briefingPage(doc, L, p);
     label(doc, "COVER IN THE BRIEFING", L.x, L.y + 3); L.y += 5;
     checklist(doc, L, c.items, `${p}_brief`, 2);
