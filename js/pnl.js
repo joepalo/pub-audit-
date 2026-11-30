@@ -299,10 +299,12 @@ export function rampWeek(c, w) { // w = 0-based week
   const start = rampStartF(c), ramp = Math.max(0, n(c.rampWeeks));
   return ramp > 0 ? Math.min(1, start + (1 - start) * w / ramp) : 1;
 }
-function rampMonth(c, m, wpm) { // average over the month's weeks
-  const steps = 40; let t = 0;
-  for (let i = 0; i < steps; i++) t += rampWeek(c, m * wpm + ((i + 0.5) / steps) * wpm);
-  return t / steps;
+function rampMonth(c, m, wpm) { // exact average of the slow-start line over the month
+  const s = rampStartF(c), R = Math.max(0, n(c.rampWeeks)), a = m * wpm, b = a + wpm;
+  if (!(R > 0)) return 1;
+  if (b <= R) return s + ((1 - s) * (a + b)) / (2 * R);
+  if (a >= R) return 1;
+  return ((R - a) * (s + ((1 - s) * (a + R)) / (2 * R)) + (b - R)) / (b - a);
 }
 
 // ───────────── First year, month by month (with seasons, ramp-up and VAT) ─────────────
@@ -321,7 +323,7 @@ export function months(p) {
   for (let i = 0; i < 12; i++) {
     const cal = (open + i) % 12;
     const k = sf[cal] * rampMonth(p.cash || {}, i, wpm);
-    const lines = p.sales.map((l) => { const s = n(l.weekly) * wpm * k; return { s, c: s * (1 - n(l.gp) / 100), vat: n(l.vat), cv: n(l.costVat) }; });
+    const lines = p.sales.map((l) => { const s = n(l.weekly) * wpm * k; return { s, c: s * (1 - Math.min(100, n(l.gp)) / 100), vat: n(l.vat), cv: n(l.costVat) }; });
     const sales = lines.reduce((t, x) => t + x.s, 0);
     const income = share ? (sales * n(d.share)) / 100 : sales;
     const cogs = stockYou(p) ? lines.reduce((t, x) => t + x.c, 0) : 0;
@@ -395,7 +397,7 @@ export function cashWeeks(p, weeksShown = 12) {
   for (let w = 1; w <= weeksShown; w++) {
     const cal = (open + Math.floor((w - 1) / (weeks / 12))) % 12;
     const k = rampWeek(c, w - 1) * sf[cal];
-    const lines = p.sales.map((l) => { const s = n(l.weekly) * k; return { s, c: s * (1 - n(l.gp) / 100), vat: n(l.vat), cv: n(l.costVat) }; });
+    const lines = p.sales.map((l) => { const s = n(l.weekly) * k; return { s, c: s * (1 - Math.min(100, n(l.gp)) / 100), vat: n(l.vat), cv: n(l.costVat) }; });
     const sales = lines.reduce((t, x) => t + x.s, 0);
     const income = isShare(p) ? (sales * n(d.share)) / 100 : sales;
     const used = stockYou(p) ? lines.reduce((t, x) => t + x.c, 0) : 0;
