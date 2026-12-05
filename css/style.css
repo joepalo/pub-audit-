@@ -74,10 +74,6 @@ textarea { resize: vertical; }
 .tag.pr-now { background: var(--bad-bg); color: var(--bad); } .tag.pr-week { background: var(--warn-bg); color: var(--warn); }
 .tag.pr-month, .tag.pr-custom { background: #eef0f2; color: var(--muted); }
 .q h4 { margin: 0 0 8px; font-size: 16px; } .q .n { color: var(--muted); }
-.q[data-answer="yes"] { border-left: 5px solid var(--ok); }
-.q[data-answer="partial"] { border-left: 5px solid var(--warn); }
-.q[data-answer="no"] { border-left: 5px solid var(--bad); }
-.q[data-answer="na"] { border-left: 5px solid #b8bec5; }
 details summary { cursor: pointer; color: var(--brand-2); font-weight: 600; font-size: 14px; margin-bottom: 6px; }
 details p { margin: 6px 0; font-size: 14px; }
 .answers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 10px 0; }
@@ -161,8 +157,6 @@ label.type:has(input:checked) { border-color: var(--ink); background: var(--must
 /* Sample, nudges, comparison, history */
 .row .btn.big { flex: 1 1 200px; }
 .tag.sample { background: var(--mustard); color: var(--ink); vertical-align: middle; }
-.nudge { border-left: 4px solid var(--good); }
-.nudge.warn { border-left-color: var(--warn); }
 .nudge p { margin: 6px 0; }
 .data-note summary { cursor: pointer; }
 .data-note ul { padding-left: 18px; margin: 10px 0 0; }
@@ -219,7 +213,6 @@ a.card.section-row:hover, a.card.audit-row:hover { background: var(--card); }
 .progress { border-radius: 0; height: 4px; }
 
 /* Answered checks: a stamp, not a coloured side stripe */
-.q[data-answer] { border-left: 1px solid var(--line); }
 .q .tags { min-height: 22px; }
 .q[data-answer="no"] .tags::after, .q[data-answer="partial"] .tags::after, .q[data-answer="yes"] .tags::after, .q[data-answer="na"] .tags::after {
   margin-left: auto; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
@@ -244,7 +237,7 @@ label.type:has(input:checked) { box-shadow: none; border: 2px solid var(--ink); 
 input, select, textarea { border-radius: 6px; }
 
 /* Notices: tinted panels, no side stripes */
-.nudge { border-left: 1px solid var(--line); background: var(--mustard-soft); }
+.nudge { background: var(--mustard-soft); }
 .nudge.warn { background: var(--warn-bg); }
 
 /* Report: a document, not a poster */
@@ -253,7 +246,7 @@ input, select, textarea { border-radius: 6px; }
 .r-brand { border-image: none; border-bottom: 0; padding-bottom: 6px; margin-bottom: 6px; }
 .r-brand img { height: 30px; }
 .report .finding { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; padding: 12px 0; }
-.report .alert { border-radius: 0; border-left: 0; border-top: 2px solid var(--bad); }
+.report .alert { border-radius: 0; border-top: 2px solid var(--bad); }
 .report .no-print .btn { width: auto; }
 .r-table { background: transparent; }
 .r-table th { border-bottom: 2px solid var(--ink); }
