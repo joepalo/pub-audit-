@@ -33,12 +33,12 @@ Owner: Joe Palombella, Cellar Door Hospitality.
 
 ## Workflow
 
-1. `git pull` first. Someone else (Claude or Codex) may have pushed.
+1. Fetch the current remote first. Someone else may have pushed. Use an isolated task branch.
 2. Make the change. Keep the code style: small functions, no frameworks, no new dependencies unless there's no reasonable alternative.
 3. Run `npm test` (Node's built-in test runner). Add tests for new logic in the pure modules.
 4. **If you change any file the app loads, bump `CACHE` in `sw.js`** (e.g. `pub-audit-v16` to `v17`) and add any new file to `SHELL`. Otherwise phones keep the old version.
 5. Check it in a phone-sized browser (390 px wide, and 320 px for tables). Nothing should scroll sideways.
-6. Commit with a clear message saying what changed and why, then push to `main`.
+6. Commit with a clear message saying what changed and why, then open a pull request from your task branch; merge only with Joe's release approval.
 
 ## Design rules (brand: Cellar Door Hospitality)
 
@@ -47,3 +47,6 @@ Owner: Joe Palombella, Cellar Door Hospitality.
 - Fonts (self-hosted, OFL): Alfa Slab One for headings, Work Sans for everything else. No other font services.
 - Touch targets at least 44 × 44 px. WCAG AA contrast. Answer buttons use `aria-pressed`; status messages use live regions.
 - Writing: plain UK English, sentence case, short sentences, no jargon or hype. Say what the user can do, not what the code does.
+
+## Coordinated development
+Before starting, read the current private coordination materials supplied by Joe, claim the scoped task, fetch the current remote, and use a separate branch/worktree. Never modify another agent's assigned files or shared checkout. Publish a uniquely named dated handover with base SHA, branch, changes, tests, gaps and next action; use issues and pull requests for review. Do not expose private coordination details in public repositories. Do not merge or push public release changes to main without Joe's explicit approval for that release. No force pushes or destructive resets. If coordination materials are inaccessible, ask Joe or Francois for the current task scope rather than guessing.
