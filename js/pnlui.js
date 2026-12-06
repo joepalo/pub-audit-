@@ -39,7 +39,7 @@ export function pnlView(ctx) {
   const render = () => {
     const p = plan();
     app.innerHTML = `${header("P&L planner", "#/tools")}
-    <main class="pnl">
+    <main id="main" tabindex="-1" class="pnl">
       ${choosing || !p ? chooser() : `
       ${planBar()}
       <section class="pnl-summary" id="summary" aria-live="polite"></section>
@@ -403,7 +403,7 @@ export function pnlView(ctx) {
     document.getElementById("planPick")?.addEventListener("change", (e) => { store.current = e.target.value; persist(); render(); });
     for (const id of ["newPlan", "newPlan2"]) document.getElementById(id)?.addEventListener("click", () => { choosing = true; render(); window.scrollTo(0, 0); });
     document.getElementById("copyPlan")?.addEventListener("click", () => {
-      const c = JSON.parse(JSON.stringify(plan())); c.id = uid("p"); c.name = `${c.name || "Plan"} (copy)`;
+      const c = structuredClone(plan()); c.id = uid("p"); c.name = `${c.name || "Plan"} (copy)`;
       store.plans[c.id] = c; store.current = c.id; persist(); render(); toast("Copied. Change it without touching the original.");
     });
     document.getElementById("delPlan")?.addEventListener("click", (e) => armed(e.target, "Delete", () => {

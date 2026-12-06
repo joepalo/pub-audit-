@@ -1,5 +1,5 @@
 import { sections, sources, LAST_REVIEWED, AREAS } from "./questions.js";
-import { scoreAudit, scoreSection, questionsFor, buildActions, actionSummary, AUDIT_TYPES, scopeFor, scopedSections, scopeLabel, findPrevious, compareAudits, siteKey } from "./scoring.js";
+import { scoreAudit, scoreSection, questionsFor, buildActions, actionSummary, AUDIT_TYPES, scopeFor, scopedSections, scopeLabel, findPrevious, compareAudits, siteKey, complianceUrlFor } from "./scoring.js";
 import { createSamples } from "./sample.js";
 import * as db from "./db.js";
 import { toolsHome, gpView, troncView } from "./toolsui.js";
@@ -146,7 +146,7 @@ async function router() {
     const m = h.match(re);
     if (m) {
       window.scrollTo(0, 0);
-      try { await fn(...m.slice(1)); } catch (e) { app.innerHTML = `${header("Something went wrong", "#/")}<main><p class="card">${esc(e.message)}</p></main>`; }
+      try { await fn(...m.slice(1)); } catch (e) { app.innerHTML = `${header("Something went wrong", "#/")}<main id="main" tabindex="-1"><p class="card">${esc(e.message)}</p></main>`; }
       app.querySelectorAll("textarea").forEach(autogrow);
       if (firstRoute) firstRoute = false; else app.querySelector("h1")?.focus({ preventScroll: true });
       if (pendingToast) { toast(pendingToast); pendingToast = null; }
@@ -186,7 +186,7 @@ async function home() {
     </a>`;
   }).join("");
   app.innerHTML = `${header("Pub Audit")}
-  <main>
+  <main id="main" tabindex="-1">
     <section class="hero">
       <p class="kicker">Pub Audit · by Cellar Door</p>
       <h2>Free pub audits for independents and small operators.</h2>
@@ -226,9 +226,10 @@ async function home() {
       <a href="#/library">Law and guidance library</a>
       <a href="#/backup">Backup and restore</a>
       ${isInstalled() ? "" : '<button class="link" id="installBtn">Install the app</button>'}
-      <a href="https://compliance.cellardoorhospitality.co.uk/">Compliance library</a>
-      <a href="https://cellardoorhospitality.co.uk/guides/">Guides</a>
       <a href="https://cellardoorhospitality.co.uk/">Cellar Door home</a>
+      <a href="https://compliance.cellardoorhospitality.co.uk/">Compliance</a>
+      <a href="https://joepalo.github.io/pub-ops-toolkit/">Pub Ops Toolkit</a>
+      <a href="https://cellardoorhospitality.co.uk/guides/">Guides</a>
       <a href="https://cellardoorhospitality.co.uk/privacy/">Privacy</a>
     </nav>
     <section class="card" id="installHelp" hidden>
@@ -271,7 +272,7 @@ function countQuestions(nation) {
 // ───────────── New audit ─────────────
 function newAudit() {
   app.innerHTML = `${header("New audit", "#/")}
-  <main>
+  <main id="main" tabindex="-1">
     <form class="card form" id="newForm">
       <label>Pub or site name<input name="site" required placeholder="e.g. The Fox &amp; Lantern"></label>
       <label>Auditor<input name="auditor" placeholder="Your name (optional)"></label>
@@ -375,7 +376,7 @@ function wireScopePicker(form, nation) {
 async function scopeView(id) {
   const a = await loadAudit(id);
   app.innerHTML = `${header("What's included", `#/audit/${a.id}`)}
-  <main>
+  <main id="main" tabindex="-1">
     <form class="card form" id="scopeForm">
       <p class="muted small">Answers you've already given are kept. If you take a section out and add it back later, they come back too.</p>
       ${scopePicker(a.scope || scopeFor("full"))}
@@ -415,7 +416,7 @@ async function overview(id) {
         <div class="muted small">${x.answered}/${x.total}</div></div>
       </a>`).join("")}`).join("");
   app.innerHTML = `${header(a.site, "#/")}
-  <main>
+  <main id="main" tabindex="-1">
     <section class="card summary">
       <div>${ratingBadge(s.rating, s.pct)}</div>
       <div class="scope-line"><strong>${esc(scopeLabel(a.scope))}</strong> <a href="#/audit/${a.id}/scope">Change what's included</a></div>
@@ -479,7 +480,7 @@ async function sectionView(id, sid) {
   const qs = questionsFor(sec, a.nation);
   const prev = list[idx - 1], next = list[idx + 1];
   app.innerHTML = `${header(sec.title, `#/audit/${a.id}`)}
-  <main>
+  <main id="main" tabindex="-1">
     <p class="muted">${esc(sec.area)} · ${esc(sec.intro)}</p>
     <div id="secScore" class="card slim"></div>
     ${qs.map((q, i) => questionCard(q, i + 1, a, photos.filter((p) => p.qid === q.id))).join("")}
@@ -549,6 +550,7 @@ function questionCard(q, n, a, photos) {
       ${q.critical ? "<p><strong>Why it's critical:</strong> a No here is a serious legal or safety risk, so it should be fixed straight away.</p>" : ""}
     </details>
     <div class="answers">${ANSWERS.map((x) => `<button type="button" data-q="${q.id}" data-a="${x.key}" class="${x.key}${entry.answer === x.key ? " on" : ""}" aria-pressed="${entry.answer === x.key}">${x.label}</button>`).join("")}</div>
+    ${q.kind === "law" ? `<div class="law-check-row no-print"><a class="law-link" href="${esc(complianceUrlFor({ q: q.q, nation: a.nation }))}" target="_blank" rel="noopener noreferrer">Check law in Compliance →</a><span class="muted small">Opens online · nothing from this audit is sent</span></div>` : ""}
     <textarea data-q="${q.id}" rows="2" placeholder="Notes (what you saw, who you spoke to)">${esc(entry.note || "")}</textarea>
     <div class="photo-row">
       <label class="btn secondary small">Add photo<input type="file" accept="image/*" capture="environment" data-q="${q.id}" multiple hidden></label>
@@ -571,13 +573,13 @@ async function actionsView(id) {
   const sum = actionSummary(a.actions);
   const prLabel = { now: "Immediately", week: "Within 7 days", month: "Within 30 days", custom: "Added" };
   app.innerHTML = `${header("Action plan", `#/audit/${a.id}`)}
-  <main>
+  <main id="main" tabindex="-1">
     <section class="card summary">
       <div id="actTotals" aria-live="polite">${totalsHtml(sum)}</div>
       <p class="muted small">Every No or Partly answer becomes an action. Deadlines are set by risk: critical items now, legal items within 7 days, good practice within 30 days. Edit anything you like.</p>
       <label class="inline"><input type="checkbox" id="hideDone"> Hide completed</label>
     </section>
-    <div id="actList">${a.actions.map((x) => actionCard(x, prLabel)).join("") || '<p class="muted">No actions yet. Answer some checks first.</p>'}</div>
+    <div id="actList">${a.actions.map((x) => actionCard(x, prLabel, a.nation)).join("") || '<p class="muted">No actions yet. Answer some checks first.</p>'}</div>
     <button class="btn secondary" id="addAct">Add your own action</button>
     <h3>Give it to the team</h3>
     <p class="muted small">A one-page checklist with owners, deadlines and a tick box for each action.</p>
@@ -606,7 +608,7 @@ async function actionsView(id) {
     a.actions.push(act);
     await db.saveAudit(a);
     document.getElementById("actTotals").innerHTML = totalsHtml(actionSummary(a.actions));
-    list.insertAdjacentHTML("beforeend", actionCard(act, prLabel));
+    list.insertAdjacentHTML("beforeend", actionCard(act, prLabel, a.nation));
     list.lastElementChild.querySelector("textarea").focus();
   });
 }
@@ -615,10 +617,11 @@ function totalsHtml(sum) {
   return `<strong>${sum.open}</strong> open · <strong>${sum.done}</strong> done${sum.overdue ? ` · <span class="danger-text">${sum.overdue} overdue</span>` : ""}`;
 }
 
-function actionCard(x, prLabel) {
+function actionCard(x, prLabel, nation) {
   return `<article class="card act" data-act="${x.id}" data-status="${x.status}">
     <div class="tags"><span class="tag pr-${x.priority}">${prLabel[x.priority] || ""}</span>${x.critical ? '<span class="tag critical">Critical</span>' : ""}<span class="muted small">${esc(x.section)}</span></div>
     ${x.qid ? `<p class="issue">${x.answer === "no" ? "Not met" : "Partly met"}: ${esc(x.issue)}</p>` : `<label>Issue<input name="issue" value="${esc(x.issue)}"></label>`}
+    ${x.kind === "law" && x.issue ? `<div class="law-check-row no-print"><a class="law-link" href="${esc(complianceUrlFor({ q: x.issue, nation }))}" target="_blank" rel="noopener noreferrer">Check law in Compliance →</a><span class="muted small">Opens online · nothing from this audit is sent</span></div>` : ""}
     <label>Action<textarea name="action" rows="2">${esc(x.action)}</textarea></label>
     <div class="grid3">
       <label>Owner<input name="owner" value="${esc(x.owner)}" placeholder="Who"></label>
@@ -652,7 +655,7 @@ async function reportView(id) {
   }
   const label = { yes: "Yes", partial: "Partly", no: "No", na: "N/A" };
   app.innerHTML = `${header("Report", `#/audit/${a.id}`)}
-  <main class="report">
+  <main id="main" tabindex="-1" class="report">
     ${pdfButtons("Download PDF", { print: true })}
     <section class="r-head">
       <div class="r-brand"><img src="img/wordmark-on-light.svg" alt="Cellar Door Hospitality"><span>Pub Audit report</span></div>
@@ -714,7 +717,7 @@ async function history(key) {
     ${pts.map((r, i) => `<circle cx="${x(i)}" cy="${y(r.s.pct)}" r="5" class="${r.s.criticalFails.length ? "crit" : "dot"}"/><text x="${x(i)}" y="${y(r.s.pct) - 10}" text-anchor="middle" class="v">${r.s.pct}%</text><text x="${x(i)}" y="${H - 8}" text-anchor="middle">${new Date(r.a.date + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</text>`).join("")}
   </svg>` : "";
   app.innerHTML = `${header(list[0].site, "#/")}
-  <main>
+  <main id="main" tabindex="-1">
     <section class="card"><h3>Score over time</h3>${chart}
       <p class="muted small">Each score is for what that audit covered. A red dot means a critical item wasn't met.</p></section>
     ${rows.slice().reverse().map((r) => `<a class="card audit-row" href="#/audit/${r.a.id}">
@@ -726,23 +729,38 @@ async function history(key) {
 // ───────────── Library ─────────────
 function library() {
   app.innerHTML = `${header("Law and guidance", "#/")}
-  <main>
+  <main id="main" tabindex="-1">
     <p class="muted">Every check in the audit, with the law or guidance behind it. Laws apply in England and Wales unless marked. Need Scotland or Northern Ireland rules, or want to search legislation? Try <a href="https://compliance.cellardoorhospitality.co.uk/">Cellar Door Compliance</a>.</p>
-    ${sections.map((s) => `<details class="card lib"><summary><strong>${esc(s.title)}</strong> <span class="muted small">${esc(s.area)} · ${s.questions.length} checks</span></summary>
+    <search class="card lib-search"><label for="libFilter">Filter checks and guidance<input id="libFilter" type="search" placeholder="e.g. allergens, fire exit, cellar, under 18"></label></search>
+    <div id="libList">${sections.map((s) => `<details class="card lib"><summary><strong>${esc(s.title)}</strong> <span class="muted small">${esc(s.area)} · ${s.questions.length} checks</span></summary>
       ${s.questions.map((q) => `<div class="lib-q">
         <div class="tags"><span class="tag ${q.kind}">${KIND_LABEL[q.kind]}</span>${q.critical ? '<span class="tag critical">Critical</span>' : ""}${q.nation !== "EW" ? `<span class="tag nation">${NATION[q.nation]} only</span>` : ""}</div>
         <p><strong>${esc(q.q)}</strong></p><p class="small">${esc(q.guide)}</p><p class="muted small">${esc(q.ref)}</p></div>`).join("")}
-    </details>`).join("")}
+    </details>`).join("")}</div>
     <h3>Official sources</h3>
     <ul class="sources">${sources.map((x) => `<li><a href="${x.url}" target="_blank" rel="noopener">${esc(x.name)}</a></li>`).join("")}</ul>
     <p class="muted small">Last reviewed ${LAST_REVIEWED}. This is guidance, not legal advice.</p>
   </main>`;
+  document.getElementById("libFilter")?.addEventListener("input", (e) => {
+    const term = e.target.value.trim().toLowerCase();
+    document.querySelectorAll("#libList details.lib").forEach((det) => {
+      let shown = 0;
+      det.querySelectorAll(".lib-q").forEach((qEl) => {
+        const match = !term || qEl.textContent.toLowerCase().includes(term);
+        qEl.hidden = !match;
+        if (match) shown++;
+      });
+      det.hidden = shown === 0;
+      if (term && shown > 0) det.open = true;
+      else if (!term) det.open = false;
+    });
+  });
 }
 
 // ───────────── Backup ─────────────
 function backup() {
   app.innerHTML = `${header("Backup and restore", "#/")}
-  <main>
+  <main id="main" tabindex="-1">
     <section class="card">
       <h3>Save a backup</h3>
       <p class="muted">Audits, photos, shift cards, your P&amp;L plans, your saved GP list and your tronc team are stored only on this device. Download a backup file regularly, and use it to move everything to another device.</p>

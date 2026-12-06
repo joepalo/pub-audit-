@@ -12,7 +12,7 @@ const num = (v) => (v === "" || v == null ? "" : Number(v));
 export function toolsHome(ctx) {
   const { app, header } = ctx;
   app.innerHTML = `${header("Tools", "#/")}
-  <main>
+  <main id="main" tabindex="-1">
     <p class="muted">Quick calculators for running the pub. Like your audits, anything you save stays on this device.</p>
     <a class="card tool-row" href="#/tools/gp"><strong>GP calculator</strong><span class="muted small">Food and drinks: GP %, cash GP per serve, and the price you need to hit your target</span></a>
     <a class="card tool-row" href="#/tools/tronc"><strong>Tronc calculator</strong><span class="muted small">Split tips fairly by hours and role, with your rules written on a payout sheet you can print</span></a>
@@ -28,7 +28,7 @@ export function gpView(ctx) {
 
   const render = () => {
     app.innerHTML = `${header("GP calculator", "#/tools")}
-    <main>
+    <main id="main" tabindex="-1">
       <div class="seg" role="tablist">
         <button role="tab" class="${st.tab === "food" ? "on" : ""}" data-tab="food" aria-selected="${st.tab === "food"}">Food</button>
         <button role="tab" class="${st.tab === "drink" ? "on" : ""}" data-tab="drink" aria-selected="${st.tab === "drink"}">Drinks</button>
@@ -188,7 +188,7 @@ export function troncView(ctx) {
 
   const render = () => {
     app.innerHTML = `${header("Tronc calculator", "#/tools")}
-    <main>
+    <main id="main" tabindex="-1">
       <form class="form no-print" id="tForm" autocomplete="off">
         <section class="card">
           <h3>Tips to share</h3>

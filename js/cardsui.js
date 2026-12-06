@@ -17,7 +17,7 @@ export function cardsHome(ctx) {
       <div class="right small">${s.done}/${s.total - s.na} done${s.open.length ? `<div class="danger-text">${s.open.length} to fix</div>` : s.complete ? '<div class="muted">Complete</div>' : ""}</div></a>`;
   }).join("");
   app.innerHTML = `${header("Shift cards", "#/")}
-  <main>
+  <main id="main" tabindex="-1">
     <p class="muted">Quick tick-lists for the moments that make a session. Anything not done becomes an action with an owner. Saved on this device.</p>
     <div class="card-grid">${CARDS.map((c) => `<a class="card tool-row" href="#/cards/new/${c.id}"><strong>${esc(c.title)}</strong><span class="muted small">${esc(c.intro)}</span></a>`).join("")}</div>
     <h3>Recent cards</h3>
@@ -63,7 +63,7 @@ export function cardView(ctx, id) {
   const { app, header, esc, toast, pref, fmtDate } = ctx;
   const list = load(pref);
   const r = list.find((x) => x.id === id);
-  if (!r) { app.innerHTML = `${header("Shift card", "#/cards")}<main><p class="card">That card couldn't be found on this device.</p></main>`; return; }
+  if (!r) { app.innerHTML = `${header("Shift card", "#/cards")}<main id="main" tabindex="-1"><p class="card">That card couldn't be found on this device.</p></main>`; return; }
   const c = cardById(r.card);
   let t;
   const persist = () => {
@@ -118,7 +118,7 @@ export function cardView(ctx, id) {
   const render = () => {
     const s = cardSummary(r);
     app.innerHTML = `${header(c.title, "#/cards")}
-    <main>
+    <main id="main" tabindex="-1">
       <p class="muted">${esc(c.intro)}</p>
       <form class="form" id="cardForm" autocomplete="off">
         <section class="card">

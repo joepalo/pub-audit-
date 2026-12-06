@@ -208,3 +208,13 @@ export function compareAudits(secs, cur, prev, nation) {
     bySection, fixed, repeat, newIssues,
   };
 }
+
+// Explicit user-triggered deep-link into Cellar Door Compliance (zero background requests).
+export function complianceUrlFor({ q, nation = "E" }) {
+  const n = nation === "W" ? "wales" : "england";
+  const query = String(q || "").trim().slice(0, 200);
+  const url = new URL("https://compliance.cellardoorhospitality.co.uk/");
+  url.searchParams.set("nation", n);
+  if (query) url.searchParams.set("q", query);
+  return url.href;
+}

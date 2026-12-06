@@ -133,7 +133,20 @@ test("scope: scoring and actions only count what's included", () => {
   assert.equal(scopeLabel({ type: "custom", sections: ["bar", "cellar"], lawOnly: false }), "2 chosen sections");
 });
 
-import { compareAudits, findPrevious, siteKey } from "../js/scoring.js";
+import { compareAudits, findPrevious, siteKey, complianceUrlFor } from "../js/scoring.js";
+
+test("compliance deep-link: builds nation-specific Compliance URL safely", () => {
+  const w = complianceUrlFor({ q: "Allergens for loose food?", nation: "W" });
+  const wu = new URL(w);
+  assert.equal(wu.origin, "https://compliance.cellardoorhospitality.co.uk");
+  assert.equal(wu.searchParams.get("nation"), "wales");
+  assert.equal(wu.searchParams.get("q"), "Allergens for loose food?");
+
+  const e = complianceUrlFor({ q: "x".repeat(300), nation: "E" });
+  const eu = new URL(e);
+  assert.equal(eu.searchParams.get("nation"), "england");
+  assert.equal(eu.searchParams.get("q").length, 200);
+});
 
 test("compare: fixed, repeat and new issues, and the score change", () => {
   const secs = scopedSections(sections, scopeFor("food"), "E");
