@@ -1,7 +1,7 @@
 // Tools: GP calculator and tronc calculator screens.
 // Everything is saved on this device (localStorage), like the audits.
 import { troncPdf } from "./pdf.js";
-import { gp, priceForTarget, drinkGp, DRINK_PRESETS, VAT_DEFAULT, splitTronc, payByDate, DEFAULT_ROLES, TRONC_CHECKS } from "./tools.js";
+import { gp, priceForTarget, drinkGp, DRINK_PRESETS, VAT_DEFAULT, splitTronc, payByDeadline, DEFAULT_ROLES, TRONC_CHECKS } from "./tools.js";
 
 const money = (n) => (n == null || isNaN(n) ? "—" : "£" + Number(n).toFixed(2));
 const pct = (n) => (n == null || isNaN(n) ? "—" : `${Math.round(n * 10) / 10}%`);
@@ -259,7 +259,7 @@ export function troncView(ctx) {
     const total = pot();
     const r = splitTronc({ pot: total, people: st.people, roles: st.roles, method: st.method });
     document.getElementById("potTotal") && (document.getElementById("potTotal").textContent = money(total));
-    const payBy = payByDate(st.to);
+    const payBy = payByDeadline(st.from, st.to);
     const incRoles = st.roles.filter((x) => x.included !== false);
     const excRoles = st.roles.filter((x) => x.included === false);
     const rules = st.method === "hours"
@@ -277,7 +277,7 @@ export function troncView(ctx) {
         </tbody></table></div>
         <p class="small muted">Rounded to the penny. Payouts always add up to the total.</p>`
         : '<p class="muted">Add the tips and at least one person with hours to see the split.</p>'}
-      ${payBy ? `<p class="small"><strong>Pay by ${fmtDate(payBy)}</strong> (the end of the month after the tips were received).</p>` : ""}
+      ${payBy.date ? `<p class="small"><strong>Pay by ${fmtDate(payBy.date)}</strong> ${payBy.spansMonths && payBy.laterDate ? `(for tips from the earlier month; by ${fmtDate(payBy.laterDate)} for the later month).` : "(the end of the month after the tips were received)."}</p>` : ""}
       <div class="sign"><span>Prepared by ____________________</span><span>Date __________</span><span>Checked by ____________________</span></div>`;
   };
 
@@ -324,7 +324,7 @@ export function troncView(ctx) {
     });
     app.querySelectorAll("[data-check]").forEach((c) => c.addEventListener("change", () => { st.checks[c.dataset.check] = c.checked; persist(); }));
     ctx.wirePdfButtons(
-      () => troncPdf({ st, result: splitTronc({ pot: pot(), people: st.people, roles: st.roles, method: st.method }), payBy: payByDate(st.to), h: { fmtDate } }),
+      () => troncPdf({ st, result: splitTronc({ pot: pot(), people: st.people, roles: st.roles, method: st.method }), payBy: payByDeadline(st.from, st.to), h: { fmtDate } }),
       () => `tronc-${st.to || st.from || new Date().toISOString().slice(0, 10)}.pdf`);
   };
 

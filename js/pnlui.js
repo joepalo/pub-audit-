@@ -236,7 +236,7 @@ export function pnlView(ctx) {
     if (mo) mo.innerHTML = `<table class="mini"><tbody>
       <tr><td>Start-up costs</td><td class="num">${money0(mn.startup)}</td></tr>
       ${mn.stock ? `<tr><td>Opening stock</td><td class="num">${money0(mn.stock)}</td></tr>` : ""}
-      <tr><td>Extra to get through the lowest point</td><td class="num">${money0(mn.short)}</td></tr>
+      <tr><td>Extra to get through the lowest point</td><td class="num">${money0(mn.buffer)}</td></tr>
       <tr class="total"><td>Money you need to open</td><td class="num">${money0(mn.total)}</td></tr>
       <tr><td>You have (own money and loan)</td><td class="num">${money0(mn.have)}</td></tr>
       ${s.loan.payment ? `<tr><td class="muted">Loan repayments</td><td class="num muted">${money0(s.loan.payment)} a month</td></tr>` : ""}</tbody></table>
@@ -333,7 +333,7 @@ export function pnlView(ctx) {
     if (cashView === "weeks") {
       const c = cashWeeks(p), vals = [c.opening, ...c.rows.map((r) => r.balance)];
       el.innerHTML = `<div class="cash-head ${c.low.balance < 0 ? "neg" : ""}"><div><span class="lbl">Lowest point</span><strong>${money0(c.low.balance)}</strong><span class="sub">in week ${c.low.week}</span></div>
-        <div><span class="lbl">After 12 weeks</span><strong>${money0(c.closing)}</strong><span class="sub">${c.owed ? `${money0(c.owed)} owed to suppliers` : "nothing owed to suppliers"}</span></div></div>
+        <div><span class="lbl">After 12 weeks (ex VAT)</span><strong>${money0(c.closing)}</strong><span class="sub">${c.owed ? `${money0(c.owed)} owed to suppliers` : "nothing owed to suppliers"}${p.vatRegistered ? ` · + ~${money0(c.vatHeld)} VAT held` : ""}</span></div></div>
         ${chart(vals, c.rows.indexOf(c.low) + 1, `Bank balance week by week, lowest ${money0(c.low.balance)} in week ${c.low.week}`)}
         <p class="hint">Starts with ${money0(c.opening)}: your money and loan, less the start-up costs. The dotted line is £0. Without VAT, to show the trading itself.${p.vatRegistered ? ` By week 12 you'll also be holding about ${money0(c.vatHeld)} of VAT for HMRC.` : ""}</p>
         <details><summary>Week by week</summary><div class="table-scroll"><table class="r-table cash-table"><thead><tr><th>Wk</th><th class="num">In</th><th class="num">Suppliers</th><th class="num">Staff</th><th class="num">Bills</th><th class="num">Rent</th><th class="num">Bank</th></tr></thead><tbody>

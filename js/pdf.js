@@ -65,14 +65,16 @@ function svgToPng(url, wPx) {
 
 // Photos are resized for the PDF so the file stays small enough to email.
 async function photoData(blob, max = 900) {
+  let bmp;
   try {
-    const bmp = await createImageBitmap(blob);
+    bmp = await createImageBitmap(blob);
     const scale = Math.min(1, max / Math.max(bmp.width, bmp.height));
     const c = document.createElement("canvas");
     c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
     c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
     return { data: c.toDataURL("image/jpeg", 0.72), ratio: c.height / c.width };
   } catch { return null; }
+  finally { bmp?.close?.(); }
 }
 
 // A small page-layout helper: tracks the cursor and starts new pages as needed.
@@ -314,7 +316,15 @@ export async function troncPdf({ st, result: r, payBy, h }) {
   });
   L.y = doc.lastAutoTable.finalY + 5;
   L.text("Rounded to the penny. Payouts add up to the total.", { size: 8.5, color: C.muted });
-  if (payBy) L.text(`Pay by ${h.fmtDate(payBy)} (the end of the month after the tips were received).`, { size: 10, style: "bold", gap: 6 });
+  if (payBy) {
+    const d = typeof payBy === "object" ? payBy : { date: payBy, spansMonths: false, laterDate: null };
+    if (d.date) {
+      const msg = d.spansMonths && d.laterDate
+        ? `Pay by ${h.fmtDate(d.date)} for tips from the earlier month (by ${h.fmtDate(d.laterDate)} for the later month).`
+        : `Pay by ${h.fmtDate(d.date)} (the end of the month after the tips were received).`;
+      L.text(msg, { size: 10, style: "bold", gap: 6 });
+    }
+  }
   L.ensure(20);
   doc.setDrawColor(...C.ink); doc.setLineWidth(0.3);
   const third = (L.w - 16) / 3;
@@ -641,7 +651,7 @@ export async function pnlPdf({ plan: p, result: s, be, grid, year, cash, money, 
   L.ensure(70);
   L.heading("Money to open");
   doc.autoTable(R({ body: [...p.startup.filter((x) => n(x.amount)).map((x) => [x.label || "Start-up cost", m(n(x.amount))]),
-    ...(money.stock ? [["Opening stock", m(money.stock)]] : []), ["Extra to get through the lowest point", m(money.short)],
+    ...(money.stock ? [["Opening stock", m(money.stock)]] : []), ["Extra to get through the lowest point", m(money.buffer)],
     [{ content: "Money needed to open", styles: { fontStyle: "bold" } }, { content: m(money.total), styles: { fontStyle: "bold" } }],
     ["Own money", m(n(p.funding.own))], ["Loan", m(n(p.funding.loan))], ...(s.loan.payment ? [["Loan repayments", `${m(s.loan.payment)} a month`]] : [])] }, [1]));
   next();

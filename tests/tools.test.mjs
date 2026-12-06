@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { gp, priceForTarget, drinkGp, servesPerContainer, splitTronc, payByDate, DEFAULT_ROLES } from "../js/tools.js";
+import { gp, priceForTarget, drinkGp, servesPerContainer, splitTronc, payByDate, payByDeadline, DEFAULT_ROLES } from "../js/tools.js";
 
 const near = (a, b, d = 0.01) => assert.ok(Math.abs(a - b) <= d, `${a} ≈ ${b}`);
 
@@ -67,4 +67,17 @@ test("tronc: pay-by date is the end of the following month", () => {
   assert.equal(payByDate("2026-11-29"), "2026-12-31");
   assert.equal(payByDate("2027-01-31"), "2027-02-28");
   assert.equal(payByDate("2026-12-07"), "2027-01-31");
+});
+
+test("tronc: cross-month period uses earliest month deadline and flags span", () => {
+  assert.deepEqual(payByDeadline("2026-09-28", "2026-10-04"), {
+    date: "2026-10-31",
+    spansMonths: true,
+    laterDate: "2026-11-30",
+  });
+  assert.deepEqual(payByDeadline("2026-10-05", "2026-10-11"), {
+    date: "2026-11-30",
+    spansMonths: false,
+    laterDate: null,
+  });
 });

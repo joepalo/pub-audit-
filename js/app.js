@@ -85,7 +85,7 @@ function ratingBadge(r, pct) {
 
 function header(title, back) {
   return `<header class="bar">
-    ${back ? `<a class="back" href="${back}" aria-label="Back">‹</a>` : '<img class="brand" src="icon.svg" alt="Cellar Door Hospitality">'}
+    ${back ? `<a class="back" href="${back}" aria-label="Back">‹</a>` : '<a href="https://cellardoorhospitality.co.uk/" aria-label="Cellar Door Hospitality, home"><img class="brand" src="icon.svg" alt="Cellar Door Hospitality"></a>'}
     <h1 tabindex="-1">${esc(title)}</h1>
     <span id="saveState" class="save" role="status" aria-live="polite"></span>
   </header>`;
@@ -226,6 +226,9 @@ async function home() {
       <a href="#/library">Law and guidance library</a>
       <a href="#/backup">Backup and restore</a>
       ${isInstalled() ? "" : '<button class="link" id="installBtn">Install the app</button>'}
+      <a href="https://compliance.cellardoorhospitality.co.uk/">Compliance library</a>
+      <a href="https://cellardoorhospitality.co.uk/guides/">Guides</a>
+      <a href="https://cellardoorhospitality.co.uk/">Cellar Door home</a>
       <a href="https://cellardoorhospitality.co.uk/privacy/">Privacy</a>
     </nav>
     <section class="card" id="installHelp" hidden>
@@ -276,6 +279,7 @@ function newAudit() {
       <label>Country (sets which laws apply)
         <select name="nation"><option value="W">Wales</option><option value="E">England</option></select>
       </label>
+      <p class="muted small" style="margin-top:-6px">Scotland or Northern Ireland? <a href="https://compliance.cellardoorhospitality.co.uk/">Use Cellar Door Compliance</a> for four-nation legal guidance.</p>
       <label>Manager on duty<input name="manager" placeholder="Optional"></label>
       ${scopePicker(scopeFor("full"))}
       <button class="btn big" type="submit">Start audit</button>
@@ -723,7 +727,7 @@ async function history(key) {
 function library() {
   app.innerHTML = `${header("Law and guidance", "#/")}
   <main>
-    <p class="muted">Every check in the audit, with the law or guidance behind it. Laws apply in England and Wales unless marked.</p>
+    <p class="muted">Every check in the audit, with the law or guidance behind it. Laws apply in England and Wales unless marked. Need Scotland or Northern Ireland rules, or want to search legislation? Try <a href="https://compliance.cellardoorhospitality.co.uk/">Cellar Door Compliance</a>.</p>
     ${sections.map((s) => `<details class="card lib"><summary><strong>${esc(s.title)}</strong> <span class="muted small">${esc(s.area)} · ${s.questions.length} checks</span></summary>
       ${s.questions.map((q) => `<div class="lib-q">
         <div class="tags"><span class="tag ${q.kind}">${KIND_LABEL[q.kind]}</span>${q.critical ? '<span class="tag critical">Critical</span>' : ""}${q.nation !== "EW" ? `<span class="tag nation">${NATION[q.nation]} only</span>` : ""}</div>
@@ -741,18 +745,18 @@ function backup() {
   <main>
     <section class="card">
       <h3>Save a backup</h3>
-      <p class="muted">Audits, photos, shift cards, your saved GP list and your tronc team are stored only on this device. Download a backup file regularly, and use it to move audits to another device.</p>
+      <p class="muted">Audits, photos, shift cards, your P&amp;L plans, your saved GP list and your tronc team are stored only on this device. Download a backup file regularly, and use it to move everything to another device.</p>
       <button class="btn" id="exp">Download backup</button>
     </section>
     <section class="card">
       <h3>Restore from a backup</h3>
-      <p class="muted">Adds the audits from a backup file. Audits with the same ID are replaced. If the backup includes shift cards, a GP list or a tronc team, those replace the ones on this device.</p>
+      <p class="muted">Adds the audits from a backup file. Audits with the same ID are replaced. If the backup includes shift cards, P&amp;L plans, a GP list or a tronc team, those replace the ones on this device.</p>
       <label class="btn secondary">Choose backup file<input type="file" accept="application/json,.json" id="imp" hidden></label>
     </section>
   </main>`;
   document.getElementById("exp").addEventListener("click", async () => {
     const data = await db.exportAll();
-    data.tools = { gpItems: pref.get("gp-items"), gpState: pref.get("gp-state"), tronc: pref.get("tronc"), cards: pref.get("cards") };
+    data.tools = { gpItems: pref.get("gp-items"), gpState: pref.get("gp-state"), tronc: pref.get("tronc"), cards: pref.get("cards"), pnlPlans: pref.get("pnl-plans"), pnlLegacy: pref.get("pnl") };
     const blob = new Blob([JSON.stringify(data)], { type: "application/json" });
     const link = document.createElement("a");
     link.href = URL.createObjectURL(blob);
@@ -770,10 +774,13 @@ function backup() {
       try { json = JSON.parse(await file.text()); } catch { throw new Error("That file isn't a Pub Audit backup. Choose the .json file you downloaded from this page."); }
       const n = await db.importAll(json);
       const t = json.tools && typeof json.tools === "object" ? json.tools : {};
-      const keys = { gpItems: "gp-items", gpState: "gp-state", tronc: "tronc", cards: "cards" };
+      const keys = { gpItems: "gp-items", gpState: "gp-state", tronc: "tronc", cards: "cards", pnlPlans: "pnl-plans" };
       for (const [k, name] of Object.entries(keys)) {
         if (typeof t[k] !== "string") continue;
         try { JSON.parse(t[k]); pref.set(name, t[k]); } catch { /* skip a damaged tool entry */ }
+      }
+      if (typeof t.pnlPlans !== "string" && typeof t.pnlLegacy === "string") {
+        try { JSON.parse(t.pnlLegacy); pref.set("pnl", t.pnlLegacy); } catch { /* skip a damaged tool entry */ }
       }
       pendingToast = `Restored ${n} audit${n === 1 ? "" : "s"}`;
       location.hash = "#/";

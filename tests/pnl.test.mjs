@@ -110,13 +110,25 @@ test("weekly cash: opening stock in week 1, quarterly rent, supplier credit", ()
   near(c.rows[0].supplier, 5000); // stock paid; the first week's order is on credit
   near(c.closing, c.opening + c.rows.reduce((t, r) => t + r.net, 0), 0.001);
   assert.ok(c.owed > 0);
+  // vatHeld subtracts input VAT on VATable running costs and rent, not just COGS.
+  const noRentVat = examplePlan();
+  noRentVat.deal.rentVat = false;
+  assert.ok(cashWeeks(noRentVat).vatHeld > c.vatHeld);
 });
 
-test("money needed adds any shortfall to the start-up list", () => {
-  const p = examplePlan(); p.funding.own = 10000;
-  const m = moneyNeeded(p);
-  assert.ok(m.short > 0);
-  near(m.total, m.startup + m.stock + m.short);
+test("money needed is independent of starting funding and sets buffer + shortfall", () => {
+  const base = examplePlan("wet");
+  const mFull = moneyNeeded(base);
+  const pMid = examplePlan("wet"); pMid.funding.own = 15000;
+  const mMid = moneyNeeded(pMid);
+  const pZero = examplePlan("wet"); pZero.funding.own = 0;
+  const mZero = moneyNeeded(pZero);
+  near(mFull.total, mMid.total, 0.01);
+  near(mFull.total, mZero.total, 0.01);
+  near(mFull.buffer, mZero.buffer, 0.01);
+  assert.equal(mFull.short, 0);
+  near(mMid.short, mMid.total - mMid.have, 0.01);
+  near(mZero.short, mZero.total, 0.01);
 });
 
 test("sensitivity grid: middle cell is the plan", () => {

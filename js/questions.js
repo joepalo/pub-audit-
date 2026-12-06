@@ -14,7 +14,7 @@
 // Correct as far as we know at November 2026. This is guidance, not legal advice:
 // always check the premises licence conditions and local authority advice.
 
-export const LAST_REVIEWED = "November 2026";
+export const LAST_REVIEWED = "December 2026";
 
 export const sections = [
   // ───────────────────────── FRONT OF HOUSE ─────────────────────────
@@ -79,7 +79,7 @@ export const sections = [
       { id: "bar-07", q: "No alcohol is sold below the permitted price (the cost of duty plus VAT)", kind: "law", ref: "Licensing Act 2003 mandatory conditions (permitted price)", nation: "EW", critical: false,
         guide: "Discounts and happy hours never take a drink below duty plus VAT.", action: "Check promotional prices against duty plus VAT." },
       { id: "bar-08", q: "No alcohol is sold below the minimum unit price of 65p (from 1 October 2026)", kind: "law", ref: "Public Health (Minimum Price for Alcohol) (Wales) Act 2018", nation: "W", critical: false,
-        guide: "Wales: every price, including promotions, meets 65p × strength × volume.", action: "Check the price list against the 65p minimum unit price formula and correct any that fall below it." },
+        guide: "Wales: every price, including promotions, meets 65p × ABV (%) × volume (litres) — for example, a 4% pint (0.568L) is at least £1.48.", action: "Check the price list against the 65p minimum unit price formula and correct any that fall below it." },
       { id: "bar-09", q: "Bar is clean, stocked and set up: glasswasher at the right temperature, ice scoop stored outside the ice, garnishes fresh and covered", kind: "gp", ref: "Good practice; FSA guidance on ice", nation: "EW", critical: false,
         guide: "Clean glasses, scoop in a holder, garnishes dated, drip trays emptied.", action: "Brief the bar team on the set-up standard and add it to the opening checklist." },
       { id: "bar-10", q: "A handwash basin on the bar is clear, with hot water, soap and paper towels", kind: "law", ref: "Regulation (EC) 852/2004 (assimilated), Annex II (applies wherever open food, drinks or ice are handled)", nation: "EW", critical: true,
@@ -118,7 +118,7 @@ export const sections = [
     id: "customer", area: "Front of house", title: "Customer areas, toilets and accessibility",
     intro: "Where guests spend their time.",
     questions: [
-      { id: "cus-01", q: "Toilets are clean and stocked, with hot water, soap and hand drying, and checked regularly", kind: "law", ref: "Workplace (Health, Safety and Welfare) Regulations 1992", nation: "EW", critical: false,
+      { id: "cus-01", q: "Toilets are clean and stocked, with hot water, soap and hand drying, and checked regularly", kind: "gp", ref: "Good practice; Local Government (Miscellaneous Provisions) Act 1976, section 20 (where a council notice applies); Workplace (Health, Safety and Welfare) Regulations 1992 applies to staff toilets", nation: "EW", critical: false,
         guide: "A toilet check sheet signed at least hourly at busy times, and no faults left unreported.", action: "Restart the toilet check sheet and fix any faults." },
       { id: "cus-02", q: "Floors, furniture and fittings are safe: no wobbly tables, broken chairs, frayed carpets or exposed wiring", kind: "law", ref: "Health and Safety at Work etc. Act 1974; Occupiers' Liability Act 1957", nation: "EW", critical: false,
         guide: "Damaged items are taken out of use until repaired.", action: "Remove damaged furniture from use and arrange repairs." },
@@ -156,9 +156,9 @@ export const sections = [
         guide: "No pre-filled sheets, and nothing signed off that clearly hasn't been done.", action: "Spot-check records against the kitchen and retrain anyone filling in records without doing the check." },
       { id: "fsm-08", q: "Food probes are checked for accuracy regularly (for example weekly in iced and boiling water) and the result is recorded", kind: "gp", ref: "FSA Safer Food, Better Business: probe checks", nation: "EW", critical: false,
         guide: "A probe reads between -1\u00b0C and 1\u00b0C in iced water and between 99\u00b0C and 101\u00b0C in boiling water, with the check written down. A probe that fails is replaced.", action: "Add a weekly probe check to the diary and replace any probe that fails." },
-      { id: "fsm-09", q: "When a check fails (fridge too warm, record missed), what was done about it is written down", kind: "law", ref: "Retained Regulation (EC) 852/2004, Article 5 (HACCP: corrective actions and records)", nation: "EW", critical: false,
+      { id: "fsm-09", q: "When a check fails (fridge too warm, record missed), what was done about it is written down", kind: "law", ref: "Regulation (EC) 852/2004 (assimilated), Article 5 (HACCP: corrective actions and records)", nation: "EW", critical: false,
         guide: "Each problem has a note of what was found, what was done (moved food, binned it, called an engineer) and the outcome.", action: "Brief managers to record corrective actions every time, and check them at sign-off." },
-      { id: "fsm-10", q: "Food comes from known, reputable suppliers, and you can show where each product came from", kind: "law", ref: "Retained Regulation (EC) 178/2002, Article 18 (traceability)", nation: "EW", critical: false,
+      { id: "fsm-10", q: "Food comes from known, reputable suppliers, and you can show where each product came from", kind: "law", ref: "Regulation (EC) 178/2002 (assimilated), Article 18 (traceability)", nation: "EW", critical: false,
         guide: "Delivery notes or invoices are kept, so any product can be traced back to its supplier. No food bought from unknown sources.", action: "Keep delivery notes on file and buy only from approved suppliers." },
       { id: "fsm-11", q: "Staff know what to do about food complaints, suspected food poisoning and product recalls", kind: "gp", ref: "FSA food alerts; good practice", nation: "EW", critical: false,
         guide: "A simple log for food complaints and illness allegations, the dish and batch noted, and someone checks FSA product recall alerts and removes affected stock.", action: "Set up a complaints log and sign up to FSA allergy and food alerts." },
@@ -184,7 +184,7 @@ export const sections = [
         guide: "Probe in use, wiped between uses, calibration checked monthly (iced water and boiling water).", action: "Calibrate the probe and restart cooking checks." },
       { id: "kit-05", q: "Raw and ready-to-eat food are kept apart, with separate equipment, to prevent E. coli cross-contamination", kind: "law", ref: "Regulation (EC) 852/2004 (assimilated), Annex II; FSA E. coli cross-contamination guidance", nation: "EW", critical: true,
         guide: "Raw meat stored below ready-to-eat food, colour-coded boards and knives, separate cloths.", action: "Reorganise storage and equipment to separate raw and ready-to-eat food today." },
-      { id: "kit-06", q: "All food is labelled and dated, used in date order, with nothing past its use-by date", kind: "law", ref: "Food Safety Act 1990; retained Regulation (EC) 178/2002, Article 14 (unsafe food) and Regulation (EU) 1169/2011, Article 24 (use-by); FSA Safer Food, Better Business", nation: "EW", critical: false,
+      { id: "kit-06", q: "All food is labelled and dated, used in date order, with nothing past its use-by date", kind: "law", ref: "Food Safety Act 1990; Regulation (EC) 178/2002 (assimilated), Article 14 (unsafe food) and Regulation (EU) 1169/2011 (assimilated), Article 24 (use-by); FSA Safer Food, Better Business", nation: "EW", critical: false,
         guide: "Day dots or labels on all prepared food, first in first out, and nothing past its use-by.", action: "Throw out out-of-date food and restart labelling." },
       { id: "kit-07", q: "Handwash basins are supplied with hot and cold water, soap and paper towels, and are used only for handwashing", kind: "law", ref: "Regulation (EC) 852/2004 (assimilated), Annex II, Chapter I", nation: "EW", critical: true,
         guide: "Every handwash basin is clear, stocked and working.", action: "Restock and clear the handwash basins now." },
@@ -204,7 +204,7 @@ export const sections = [
         guide: "Food is spread out, portioned or cooled in an ice bath, and goes into the fridge within about 90 minutes. Never left out on the side overnight.", action: "Agree a cooling method (shallow trays, ice bath or blast chiller) and add it to the diary." },
       { id: "kit-15", q: "Frozen food is defrosted safely: in the fridge, labelled and dated, and kept apart from ready-to-eat food", kind: "gp", ref: "FSA Safer Food, Better Business: defrosting", nation: "EW", critical: false,
         guide: "Defrosting food is on the bottom shelf, labelled with the date it came out of the freezer, and not refrozen.", action: "Set a defrost shelf and a labelling rule for defrosting food." },
-      { id: "kit-16", q: "Fried potato products are cooked to golden yellow at no more than 175\u00b0C, with fryers skimmed and oil changed on schedule", kind: "law", ref: "Retained Regulation (EU) 2017/2158 (acrylamide)", nation: "EW", critical: false,
+      { id: "kit-16", q: "Fried potato products are cooked to golden yellow at no more than 175\u00b0C, with fryers skimmed and oil changed on schedule", kind: "law", ref: "Regulation (EU) 2017/2158 (assimilated) (acrylamide)", nation: "EW", critical: false,
         guide: "Fryer thermostats set at or below 175\u00b0C, a colour guide on the wall, and oil changed before it darkens.", action: "Check fryer temperatures, put up a colour guide and add oil changes to the cleaning schedule." },
     ],
   },
@@ -224,7 +224,7 @@ export const sections = [
         guide: "Records for all front and back of house staff.", action: "Get every team member to complete the free FSA allergen training." },
       { id: "all-06", q: "Front of house staff ask every guest ordering food about allergies, and know how the allergy order reaches the right guest", kind: "gp", ref: "FSA allergen guidance", nation: "EW", critical: false,
         guide: "Asked at every food order, the allergy flagged on the till, hands washed before carrying the dish, and the dish confirmed at the table.", action: "Coach the front of house team on the allergy order journey." },
-      { id: "all-07", q: "Before cooking an allergen order, the cooking method is checked for cross-contact (shared fryer oil, grills, utensils)", kind: "law", ref: "Retained Regulation (EC) 178/2002, Article 14 (food must not be unsafe); FSA allergen guidance", nation: "EW", critical: true,
+      { id: "all-07", q: "Before cooking an allergen order, the cooking method is checked for cross-contact (shared fryer oil, grills, utensils)", kind: "law", ref: "Regulation (EC) 178/2002 (assimilated), Article 14 (food must not be unsafe); FSA allergen guidance", nation: "EW", critical: true,
         guide: "If the fryer oil or grill has been used for the guest's allergen, the dish is cooked another way or the guest is told so they can decide. A wrong dish is remade, not adjusted.", action: "Label which products go in each fryer and brief chefs on checking cooking methods for allergen orders." },
     ],
   },

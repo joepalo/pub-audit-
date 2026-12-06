@@ -1,5 +1,5 @@
 // Offline support: the app keeps working in a cellar with no signal.
-const CACHE = "pub-audit-v24";
+const CACHE = "pub-audit-v25";
 const SHELL = [
   "./", "index.html", "css/style.css",
   "js/app.js", "js/db.js", "js/scoring.js", "js/questions.js", "js/sample.js", "js/tools.js", "js/toolsui.js", "js/pdf.js", "js/cards.js", "js/cardsui.js", "js/pnl.js", "js/pnlui.js",
@@ -23,11 +23,16 @@ self.addEventListener("activate", (e) => {
 // Network first, so updates arrive straight away; fall back to the cache offline.
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET" || new URL(e.request.url).origin !== location.origin) return;
+  const init = typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function"
+    ? { signal: AbortSignal.timeout(3000) }
+    : undefined;
   e.respondWith(
-    fetch(e.request)
+    fetch(e.request, init)
       .then((res) => {
-        const copy = res.clone();
-        caches.open(CACHE).then((c) => c.put(e.request, copy));
+        if (res && res.ok && res.type === "basic") {
+          const copy = res.clone();
+          caches.open(CACHE).then((c) => c.put(e.request, copy));
+        }
         return res;
       })
       .catch(() => caches.match(e.request).then((r) => r || caches.match("index.html")))

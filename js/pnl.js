@@ -390,6 +390,7 @@ export function cashWeeks(p, weeksShown = 12) {
   const open = Math.max(0, Math.min(11, Math.round(n(p.openMonth))));
   const lag = Math.max(0, Math.round(n(c.credit)));
   const runningWeekly = (base.running - base.card) / weeks;
+  const vatCostsWeekly = base.costs.filter((c) => c.vat).reduce((t, c) => t + c.value, 0) / weeks;
   let bal = n(p.funding?.own) + n(p.funding?.loan) - startupTotal(p);
   let stock = stockYou(p) ? n(c.stock) : 0;
   const purchases = [], rows = [];
@@ -415,7 +416,13 @@ export function cashWeeks(p, weeksShown = 12) {
     else if (d.rentPay === "month") rent = (w - 1) % (weeks / 12) < 1 ? base.rent / 12 : 0;
     else rent = (w - 1) % (weeks / 4) < 1 ? base.rent / 4 : 0;
     const loan = (w - 1) % (weeks / 12) < 1 ? base.loan.rows[Math.floor((w - 1) / (weeks / 12))].payment : 0;
-    if (p.vatRegistered) vatHeld += (isShare(p) ? income * 0.2 : lines.reduce((t, x) => t + x.s * x.vat / 100, 0)) - (stockYou(p) ? lines.reduce((t, x) => t + x.c * x.cv / 100, 0) : 0);
+    if (p.vatRegistered) {
+      const vatOut = isShare(p) ? income * RATES.vatStandard / 100 : lines.reduce((t, x) => t + x.s * x.vat / 100, 0);
+      const vatIn = (stockYou(p) ? lines.reduce((t, x) => t + x.c * x.cv / 100, 0) : 0)
+        + vatCostsWeekly * RATES.vatStandard / 100
+        + (!isShare(p) && d.rentVat ? rent * RATES.vatStandard / 100 : 0);
+      vatHeld += vatOut - vatIn;
+    }
     const net = income - supplier - staff - runningWeekly - card - rent - loan;
     bal += net;
     rows.push({ week: w, sales: income, supplier, staff, bills: runningWeekly + card, rent, loan, net, balance: bal });
@@ -434,7 +441,10 @@ export function moneyNeeded(p) {
   const have = n(p.funding?.own) + n(p.funding?.loan);
   const wk = cashWeeks(p), mo = cashMonths(p);
   const low = Math.min(wk.low.balance, mo.low.balance);
-  return { startup: s, stock, have, low, short: low < 0 ? -low : 0, total: s + stock + (low < 0 ? -low : 0) };
+  const buffer = Math.max(0, have - low - s - stock);
+  const total = s + stock + buffer;
+  const short = Math.max(0, total - have);
+  return { startup: s, stock, buffer, have, low, short, total };
 }
 
 // ───────────── Tax ─────────────

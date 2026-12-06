@@ -123,6 +123,14 @@ export function payByDate(periodEndIso) {
   return last.toISOString().slice(0, 10);
 }
 
+// When a pay period crosses a month boundary, tips from the earlier month must
+// still be paid by the end of the month after that earlier month.
+export function payByDeadline(fromIso, toIso) {
+  const date = payByDate(fromIso || toIso);
+  const spansMonths = Boolean(fromIso && toIso && fromIso.slice(0, 7) !== toIso.slice(0, 7));
+  return { date, spansMonths, laterDate: spansMonths ? payByDate(toIso) : null };
+}
+
 export const TRONC_CHECKS = [
   { id: "policy", text: "A written tipping policy exists and every worker can read it" },
   { id: "all", text: "All tips, gratuities and service charges are passed on, with no deductions other than tax and National Insurance" },
