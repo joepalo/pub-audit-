@@ -569,3 +569,19 @@ svg.year-chart text.lg { text-anchor: start; font-size: 9.5px; text-transform: u
 .lib-search label { display: block; font-weight: 700; font-size: 14px; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
 @media print { .law-check-row, .lib-search, .skip-link { display: none !important; } }
+
+/* April 2027 NLW check + Rota legal checker */
+.nlw-box { margin-top: 10px; padding: 10px 12px; border-radius: var(--r); background: var(--mustard-soft); border: 1.5px solid var(--ink); }
+.nlw-box:empty { display: none; }
+.rota-flags { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.rota-flag { padding: 10px 12px; border-radius: var(--r); border: 1px solid var(--line); background: var(--bg); }
+.rota-flag p { margin: 4px 0; }
+.rota-person { border-top: 2px solid var(--ink); padding: 12px 0; margin-top: 10px; }
+.rota-person-head { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 90px auto; gap: 8px; align-items: center; }
+.rota-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+.rota-days label { font-size: 12px; font-weight: 600; display: flex; flex-direction: column; gap: 2px; margin: 0; }
+.rota-days input { font-size: 13px; padding: 8px 6px; margin-top: 2px; }
+@media (max-width: 680px) {
+  .rota-person-head { grid-template-columns: 1fr 1fr; }
+  .rota-days { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

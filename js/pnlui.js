@@ -1,5 +1,5 @@
 // P&L planner screens. Plans are saved on this device only (localStorage "pnl-plans").
-import { RATES, SOURCES, PERIODS, MONTHS, DEALS, SEASONS, COST_GROUPS, TEMPLATES, examplePlan, blankPlan, upgrade, pnl, breakEven, sensitivity, GP_STEPS, months, cashMonths, cashWeeks, moneyNeeded, takeHome, startupTotal, money0 } from "./pnl.js";
+import { RATES, SOURCES, PERIODS, MONTHS, DEALS, SEASONS, COST_GROUPS, TEMPLATES, NLW_2027, nlw2027Impact, examplePlan, blankPlan, upgrade, pnl, breakEven, sensitivity, GP_STEPS, months, cashMonths, cashWeeks, moneyNeeded, takeHome, startupTotal, money0 } from "./pnl.js";
 import { pnlPdf } from "./pdf.js";
 
 const pct1 = (x) => (Number.isFinite(x) ? `${(Math.round(x * 10) / 10).toFixed(1)}%` : "—");
@@ -160,6 +160,7 @@ export function pnlView(ctx) {
           ${chk("staff.ea", p.staff.ea, "Claim Employment Allowance (up to £10,500 off employer NI)")}
         </fieldset>
         <div class="staff-out" id="staffOut"></div>
+        <div class="nlw-box" id="nlwOut" aria-live="polite"></div>
       </section>
 
       <section class="card">
@@ -229,6 +230,23 @@ export function pnlView(ctx) {
       ${x.pension ? `<tr><td>Employer pension</td><td class="num">${money0(x.pension)}</td></tr>` : ""}
       <tr class="total"><td>Staff cost for the year</td><td class="num">${money0(x.total)}</td></tr>
       <tr><td class="muted">Real cost of an hour</td><td class="num muted">£${x.perHour.toFixed(2)}</td></tr></tbody></table>`;
+    const no = document.getElementById("nlwOut");
+    if (no) {
+      const imp = nlw2027Impact(p);
+      no.innerHTML = !x.pay ? "" : imp.affectedLines === 0
+        ? `<p class="small ok-text"><strong>April 2027 check (${NLW_2027.effective}):</strong> every active role is already at or above the £${NLW_2027.adult21.toFixed(2)} adult NLW floor.</p>`
+        : `<p class="small"><strong>April 2027 wage-rise stress test (£${NLW_2027.adult21.toFixed(2)} adult NLW):</strong> ${imp.affectedLines} role line${imp.affectedLines === 1 ? "" : "s"} currently sit below £${NLW_2027.adult21.toFixed(2)}. Raising them to £${NLW_2027.adult21.toFixed(2)} adds <strong>+${money0(imp.annualStaffDelta)}/year</strong> (including Employer NI, holiday &amp; pension), moving profit from ${money0(imp.currentProfit)} to <strong>${money0(imp.projectedProfit)}</strong>.</p>
+           <p class="hint" style="margin-top:4px">Assumes listed hours are aged 21+ (edit individual rows for 18–20 at £${NLW_2027.age18to20.toFixed(2)} or under-18 at £${NLW_2027.under18.toFixed(2)}). <a href="${NLW_2027.source}" target="_blank" rel="noopener noreferrer">GOV.UK rate notice</a></p>
+           <button type="button" class="btn secondary small-btn" id="applyNlw2027">Apply £${NLW_2027.adult21.toFixed(2)} floor to rows under £${NLW_2027.adult21.toFixed(2)}</button>`;
+      document.getElementById("applyNlw2027")?.addEventListener("click", () => {
+        for (const l of p.staff.lines) {
+          if (Number(l.rate) > 0 && Number(l.rate) < NLW_2027.adult21) l.rate = NLW_2027.adult21;
+        }
+        persist();
+        render();
+        toast(`Applied £${NLW_2027.adult21.toFixed(2)} floor to lower-paid staff rows`);
+      });
+    }
     const sy = document.getElementById("salesYear");
     if (sy) sy.innerHTML = `That's <strong>${money0(s.salesTotal)}</strong> a year over ${s.weeks} weeks${s.share ? `, of which your share is <strong>${money0(s.income)}</strong>` : ""}.`;
     const st = document.getElementById("startTotal"); if (st) st.textContent = money0(startupTotal(p));

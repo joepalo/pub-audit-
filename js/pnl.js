@@ -524,4 +524,39 @@ export function takeHome(p, profitOverride) {
   };
 }
 
+export const NLW_2027 = {
+  effective: "1 April 2027",
+  adult21: 13.21,
+  age18to20: 11.27,
+  under18: 8.31,
+  current2026: 12.71,
+  source: "https://www.gov.uk/government/news/lpc-recommendations-take-the-national-living-wage-to-1321",
+};
+
+// Pure April 2027 stress test: clones plan without mutating it, lifts any staff row
+// paid >0 and below £13.21 to £13.21, and compares full Year 1 staff cost + profit.
+export function nlw2027Impact(plan) {
+  const baseRes = pnl(plan);
+  const liftedPlan = structuredClone(plan);
+  let affectedLines = 0;
+  for (const line of liftedPlan.staff?.lines || []) {
+    const rate = Number(line.rate);
+    const hours = Number(line.hours);
+    if (rate > 0 && rate < NLW_2027.adult21) {
+      line.rate = NLW_2027.adult21;
+      if (hours > 0) affectedLines++;
+    }
+  }
+  const liftedRes = pnl(liftedPlan);
+  return {
+    affectedLines,
+    weeklyWageDelta: (liftedRes.staff.total - baseRes.staff.total) / Math.max(1, Number(plan.weeks) || 52),
+    annualStaffDelta: liftedRes.staff.total - baseRes.staff.total,
+    annualProfitDelta: liftedRes.profit - baseRes.profit,
+    currentProfit: baseRes.profit,
+    projectedProfit: liftedRes.profit,
+    liftedPlan,
+  };
+}
+
 export const money0 = (x) => (x == null || !Number.isFinite(x) ? "—" : (x < 0 ? "−£" : "£") + Math.abs(Math.round(x)).toLocaleString("en-GB"));

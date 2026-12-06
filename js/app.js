@@ -4,6 +4,7 @@ import { createSamples } from "./sample.js";
 import * as db from "./db.js";
 import { toolsHome, gpView, troncView } from "./toolsui.js";
 import { pnlView } from "./pnlui.js";
+import { rotaView } from "./rotaui.js";
 import { auditPdf, deliver, canShareFiles, fileSafe } from "./pdf.js";
 import { cardsHome, cardStart, cardView } from "./cardsui.js";
 
@@ -107,6 +108,7 @@ const routes = [
   [/^#\/tools\/gp$/, () => gpView(toolCtx())],
   [/^#\/tools\/tronc$/, () => troncView(toolCtx())],
   [/^#\/tools\/pnl$/, () => pnlView(toolCtx())],
+  [/^#\/tools\/rota$/, () => rotaView(toolCtx())],
   [/^#\/cards$/, () => cardsHome(toolCtx())],
   [/^#\/cards\/new\/([\w-]+)$/, (c) => cardStart(toolCtx(), c)],
   [/^#\/cards\/r\/([\w-]+)$/, (id) => cardView(toolCtx(), id)],
@@ -213,7 +215,8 @@ async function home() {
       <a class="card tool-row" href="#/cards"><strong>Shift cards</strong><span class="muted small">Opening walk, briefing sheet, peak reset, event day, close and service recovery</span></a>
       <a class="card tool-row" href="#/tools/gp"><strong>GP calculator</strong><span class="muted small">Food and drinks GP, and the price you need to hit your target</span></a>
       <a class="card tool-row" href="#/tools/tronc"><strong>Tronc calculator</strong><span class="muted small">Share tips by hours and role, and print a payout sheet</span></a>
-      <a class="card tool-row" href="#/tools/pnl"><strong>P&amp;L planner</strong><span class="muted small">Plan a first year: profit, break-even, cash with VAT and take-home</span></a>
+      <a class="card tool-row" href="#/tools/pnl"><strong>P&amp;L planner</strong><span class="muted small">Plan a first year (pubs, bars, restaurants, cafés): profit, break-even, April 2027 wage stress test &amp; cash</span></a>
+      <a class="card tool-row" href="#/tools/rota"><strong>Rota legal &amp; cost checker</strong><span class="muted small">Check breaks, 11h/12h overnight rest, under-18 limits and labour % before posting</span></a>
     </div>
     <details class="card data-note"><summary><strong>How your data is stored</strong></summary>
       <ul class="small">
@@ -227,7 +230,8 @@ async function home() {
       <a href="#/backup">Backup and restore</a>
       ${isInstalled() ? "" : '<button class="link" id="installBtn">Install the app</button>'}
       <a href="https://cellardoorhospitality.co.uk/">Cellar Door home</a>
-      <a href="https://compliance.cellardoorhospitality.co.uk/">Compliance</a>
+      <a href="https://compliance.cellardoorhospitality.co.uk/">UK hospitality law &amp; guidance</a>
+      <a href="https://cellardoorhospitality.co.uk/good-pub-guide/">Joe's Good Pub Guide</a>
       <a href="https://joepalo.github.io/pub-ops-toolkit/">Pub Ops Toolkit</a>
       <a href="https://cellardoorhospitality.co.uk/guides/">Guides</a>
       <a href="https://cellardoorhospitality.co.uk/privacy/">Privacy</a>
@@ -550,7 +554,7 @@ function questionCard(q, n, a, photos) {
       ${q.critical ? "<p><strong>Why it's critical:</strong> a No here is a serious legal or safety risk, so it should be fixed straight away.</p>" : ""}
     </details>
     <div class="answers">${ANSWERS.map((x) => `<button type="button" data-q="${q.id}" data-a="${x.key}" class="${x.key}${entry.answer === x.key ? " on" : ""}" aria-pressed="${entry.answer === x.key}">${x.label}</button>`).join("")}</div>
-    ${q.kind === "law" ? `<div class="law-check-row no-print"><a class="law-link" href="${esc(complianceUrlFor({ q: q.q, nation: a.nation }))}" target="_blank" rel="noopener noreferrer">Check law in Compliance →</a><span class="muted small">Opens online · nothing from this audit is sent</span></div>` : ""}
+    ${q.kind === "law" ? `<div class="law-check-row no-print"><a class="law-link" href="${esc(complianceUrlFor({ q: q.q, nation: a.nation }))}" target="_blank" rel="noopener noreferrer">Check UK law &amp; guidance →</a><span class="muted small">Opens online · nothing from this audit is sent</span></div>` : ""}
     <textarea data-q="${q.id}" rows="2" placeholder="Notes (what you saw, who you spoke to)">${esc(entry.note || "")}</textarea>
     <div class="photo-row">
       <label class="btn secondary small">Add photo<input type="file" accept="image/*" capture="environment" data-q="${q.id}" multiple hidden></label>
@@ -621,7 +625,7 @@ function actionCard(x, prLabel, nation) {
   return `<article class="card act" data-act="${x.id}" data-status="${x.status}">
     <div class="tags"><span class="tag pr-${x.priority}">${prLabel[x.priority] || ""}</span>${x.critical ? '<span class="tag critical">Critical</span>' : ""}<span class="muted small">${esc(x.section)}</span></div>
     ${x.qid ? `<p class="issue">${x.answer === "no" ? "Not met" : "Partly met"}: ${esc(x.issue)}</p>` : `<label>Issue<input name="issue" value="${esc(x.issue)}"></label>`}
-    ${x.kind === "law" && x.issue ? `<div class="law-check-row no-print"><a class="law-link" href="${esc(complianceUrlFor({ q: x.issue, nation }))}" target="_blank" rel="noopener noreferrer">Check law in Compliance →</a><span class="muted small">Opens online · nothing from this audit is sent</span></div>` : ""}
+    ${x.kind === "law" && x.issue ? `<div class="law-check-row no-print"><a class="law-link" href="${esc(complianceUrlFor({ q: x.issue, nation }))}" target="_blank" rel="noopener noreferrer">Check UK law &amp; guidance →</a><span class="muted small">Opens online · nothing from this audit is sent</span></div>` : ""}
     <label>Action<textarea name="action" rows="2">${esc(x.action)}</textarea></label>
     <div class="grid3">
       <label>Owner<input name="owner" value="${esc(x.owner)}" placeholder="Who"></label>
@@ -730,7 +734,7 @@ async function history(key) {
 function library() {
   app.innerHTML = `${header("Law and guidance", "#/")}
   <main id="main" tabindex="-1">
-    <p class="muted">Every check in the audit, with the law or guidance behind it. Laws apply in England and Wales unless marked. Need Scotland or Northern Ireland rules, or want to search legislation? Try <a href="https://compliance.cellardoorhospitality.co.uk/">Cellar Door Compliance</a>.</p>
+    <p class="muted">Every check in the audit, with the law or guidance behind it. Laws apply in England and Wales unless marked. Need Scotland or Northern Ireland rules, or want to search legislation? Try <a href="https://compliance.cellardoorhospitality.co.uk/">UK hospitality law &amp; guidance</a>.</p>
     <search class="card lib-search"><label for="libFilter">Filter checks and guidance<input id="libFilter" type="search" placeholder="e.g. allergens, fire exit, cellar, under 18"></label></search>
     <div id="libList">${sections.map((s) => `<details class="card lib"><summary><strong>${esc(s.title)}</strong> <span class="muted small">${esc(s.area)} · ${s.questions.length} checks</span></summary>
       ${s.questions.map((q) => `<div class="lib-q">
@@ -774,7 +778,7 @@ function backup() {
   </main>`;
   document.getElementById("exp").addEventListener("click", async () => {
     const data = await db.exportAll();
-    data.tools = { gpItems: pref.get("gp-items"), gpState: pref.get("gp-state"), tronc: pref.get("tronc"), cards: pref.get("cards"), pnlPlans: pref.get("pnl-plans"), pnlLegacy: pref.get("pnl") };
+    data.tools = { gpItems: pref.get("gp-items"), gpState: pref.get("gp-state"), tronc: pref.get("tronc"), cards: pref.get("cards"), pnlPlans: pref.get("pnl-plans"), pnlLegacy: pref.get("pnl"), rota: pref.get("rota") };
     const blob = new Blob([JSON.stringify(data)], { type: "application/json" });
     const link = document.createElement("a");
     link.href = URL.createObjectURL(blob);
@@ -792,7 +796,7 @@ function backup() {
       try { json = JSON.parse(await file.text()); } catch { throw new Error("That file isn't a Pub Audit backup. Choose the .json file you downloaded from this page."); }
       const n = await db.importAll(json);
       const t = json.tools && typeof json.tools === "object" ? json.tools : {};
-      const keys = { gpItems: "gp-items", gpState: "gp-state", tronc: "tronc", cards: "cards", pnlPlans: "pnl-plans" };
+      const keys = { gpItems: "gp-items", gpState: "gp-state", tronc: "tronc", cards: "cards", pnlPlans: "pnl-plans", rota: "rota" };
       for (const [k, name] of Object.entries(keys)) {
         if (typeof t[k] !== "string") continue;
         try { JSON.parse(t[k]); pref.set(name, t[k]); } catch { /* skip a damaged tool entry */ }

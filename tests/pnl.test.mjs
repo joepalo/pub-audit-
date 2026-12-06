@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { RATES, TEMPLATES, examplePlan, blankPlan, upgrade, annual, seasonFactors, loanSchedule, staffCost, pnl, breakEven, sensitivity, months, cashMonths, cashWeeks, moneyNeeded, incomeTax, class4, employeeNi, corporationTax, personalAllowance, takeHome } from "../js/pnl.js";
+import { RATES, TEMPLATES, NLW_2027, nlw2027Impact, examplePlan, blankPlan, upgrade, annual, seasonFactors, loanSchedule, staffCost, pnl, breakEven, sensitivity, months, cashMonths, cashWeeks, moneyNeeded, incomeTax, class4, employeeNi, corporationTax, personalAllowance, takeHome } from "../js/pnl.js";
 
 const near = (a, b, tol = 0.01) => assert.ok(Math.abs(a - b) <= tol, `${a} ≠ ${b}`);
 const simple = () => {
@@ -174,4 +174,16 @@ test("old saved plans are upgraded", () => {
   assert.equal(p.v, 2); assert.equal(p.sales[0].weekly, 6000); assert.equal(p.deal.rent, 20000); assert.equal(p.deal.rentPay, "month");
   assert.equal(p.staff.lines[0].hours, 100); assert.equal(p.funding.own, 12000); assert.equal(p.startup[0].amount, 2000);
   assert.ok(Number.isFinite(pnl(p).profit));
+});
+
+test("April 2027 NLW stress test lifts rates under £13.21 cleanly without mutating original plan", () => {
+  const p = examplePlan("wet");
+  const beforeRate = p.staff.lines[0].rate;
+  assert.ok(beforeRate < NLW_2027.adult21);
+  const imp = nlw2027Impact(p);
+  assert.equal(p.staff.lines[0].rate, beforeRate, "original plan unchanged");
+  assert.equal(imp.affectedLines, 1);
+  assert.ok(imp.annualStaffDelta > 2400, "extra wage + on-costs reflected");
+  assert.ok(imp.projectedProfit < imp.currentProfit);
+  assert.equal(imp.liftedPlan.staff.lines[1].rate, 14, "lines >= £13.21 preserved");
 });
