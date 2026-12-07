@@ -134,7 +134,7 @@ export function checkRota({ staff = [], weeklySales = 0, targetLabourPct = 28, o
           person: name,
           day: `${DAYS[i]}→${DAYS[i + 1]}`,
           rule: `Overnight rest (<${minRestReq}h)`,
-          detail: `${name} finishes ${DAYS[i]} at ${prev.end} and starts ${DAYS[i + 1]} at ${next.start} (${rest.toFixed(1)}h rest; law requires ${minRestReq}h).`,
+          detail: `${name} finishes ${DAYS[i]} at ${prev.end} and starts ${DAYS[i + 1]} at ${next.start} (${rest.toFixed(1)}h rest; standard ${minRestReq}h daily rest — check statutory compensatory rest if hospitality exception applies).`,
           complianceQuery: ageBand === "u18"
             ? "Working hours and late shifts for staff under 18"
             : "Daily and weekly rest breaks under Working Time Regulations",
@@ -169,8 +169,8 @@ export function checkRota({ staff = [], weeklySales = 0, targetLabourPct = 28, o
           severity: "error",
           person: name,
           day: "Week",
-          rule: "Adult weekly rest (7 days worked)",
-          detail: `${name} is scheduled all 7 days with no 24-hour weekly rest period.`,
+          rule: "Adult weekly rest (7 days scheduled)",
+          detail: `${name} is scheduled on all 7 days with no 24-hour rest day this week (adult workers normally need 24h off per 7 days, or 48h per 14 days).`,
           complianceQuery: "Daily and weekly rest breaks under Working Time Regulations",
         });
       }
@@ -179,9 +179,9 @@ export function checkRota({ staff = [], weeklySales = 0, targetLabourPct = 28, o
           severity: "warn",
           person: name,
           day: "Week",
-          rule: "48-hour weekly limit",
-          detail: `${name} has ${personHours.toFixed(1)}h; over 48h requires a signed Working Time opt-out.`,
-          complianceQuery: "Working Time Regulations 48 hour week opt out",
+          rule: "Over 48 hours this week (17-week average check)",
+          detail: `${name} has ${personHours.toFixed(1)}h scheduled this week. The standard adult 48-hour limit is normally averaged over 17 weeks — check their 17-week average and whether a voluntary written opt-out applies.`,
+          complianceQuery: "How many hours can adult staff work in a week?",
         });
       }
     }

@@ -31,3 +31,76 @@ test("checkRota flags overnight rest breaches, under-18 late finishes, and compu
   assert.equal(clean.errorCount, 0);
   assert.equal(clean.totals.hours, 12.5);
 });
+
+test("checkRota treats >48h single week as 17-week average check without claiming opt-out is required", () => {
+  const longWeek = checkRota({
+    staff: [
+      {
+        name: "Chef",
+        ageBand: "adult",
+        rate: 16,
+        shifts: {
+          Mon: "09:00-18:00",
+          Tue: "09:00-18:00",
+          Wed: "09:00-18:00",
+          Thu: "09:00-18:00",
+          Fri: "09:00-18:00",
+          Sat: "09:00-18:00",
+          Sun: "",
+        },
+      },
+    ],
+  });
+  const flag = longWeek.flags.find((f) => f.rule.includes("17-week average"));
+  assert.ok(flag, "48h flag uses 17-week average wording");
+  assert.equal(flag.severity, "warn");
+  assert.match(flag.detail, /17 weeks/);
+  assert.match(flag.detail, /voluntary/i);
+  assert.doesNotMatch(flag.detail, /requires a signed Working Time opt-out/i);
+
+  const sevenDays = checkRota({
+    staff: [
+      {
+        name: "Seven",
+        ageBand: "adult",
+        rate: 13,
+        shifts: {
+          Mon: "11:00-16:00",
+          Tue: "11:00-16:00",
+          Wed: "11:00-16:00",
+          Thu: "11:00-16:00",
+          Fri: "11:00-16:00",
+          Sat: "11:00-16:00",
+          Sun: "11:00-16:00",
+        },
+      },
+    ],
+  });
+  const restFlag = sevenDays.flags.find((f) => f.rule.includes("Adult weekly rest"));
+  assert.ok(restFlag);
+  assert.match(restFlag.detail, /24-hour rest day/);
+  assert.match(restFlag.detail, /14 days/);
+
+  const youngBreach = checkRota({
+    staff: [
+      {
+        name: "Sammy",
+        ageBand: "u18",
+        rate: 9.25,
+        shifts: {
+          Mon: "10:00-19:00",
+          Tue: "10:00-19:00",
+          Wed: "10:00-19:00",
+          Thu: "10:00-19:00",
+          Fri: "10:00-19:00",
+          Sat: "16:00-23:00",
+          Sun: "",
+        },
+      },
+    ],
+  });
+  assert.ok(youngBreach.flags.some((f) => f.rule.includes("Under-18 daily max")));
+  assert.ok(youngBreach.flags.some((f) => f.rule.includes("Under-18 weekly max")));
+  assert.ok(youngBreach.flags.some((f) => f.rule.includes("Under-18 late shift")));
+  assert.ok(youngBreach.flags.some((f) => f.rule.includes("Under-18 weekly rest")));
+});

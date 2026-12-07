@@ -39,18 +39,18 @@ export function rotaView(ctx) {
         </div>
         <div class="stat ${errorCount ? "warn" : ""}">
           <span class="lbl">Working Time checks</span>
-          <strong>${errorCount ? `${errorCount} legal flag${errorCount === 1 ? "" : "s"}` : "0 errors"}</strong>
-          <span class="sub">${warnCount ? `${warnCount} warning${warnCount === 1 ? "" : "s"}` : errorCount ? "Fix highlighted shifts" : "Rota passes rules checked"}</span>
+          <strong>${errorCount ? `${errorCount} flag${errorCount === 1 ? "" : "s"} to review` : "0 flags"}</strong>
+          <span class="sub">${warnCount ? `${warnCount} check${warnCount === 1 ? "" : "s"}` : errorCount ? "Review highlighted shifts" : "No common shift flags found"}</span>
         </div>
       </div>`;
 
     const flagsEl = document.getElementById("rotaFlags");
     if (!flags.length) {
-      flagsEl.innerHTML = `<p class="ok-text small"><strong>No Working Time breaches detected.</strong> Verify contractual break timings on busy shifts.</p>`;
+      flagsEl.innerHTML = `<p class="ok-text small"><strong>No common Working Time flags found for this single week.</strong> This quick check uses gross shift spans and does not account for multi-week 17-week averages, prior-week Sunday rest, unpaid break deductions, or specific exemptions — verify against official guidance before signing off.</p>`;
     } else {
       flagsEl.innerHTML = `<ul class="rota-flags">${flags.map((f) => `
         <li class="rota-flag ${f.severity}">
-          <span class="tag ${f.severity === "error" ? "critical" : "gp"}">${f.severity === "error" ? "Fix before publishing" : "Check"}</span>
+          <span class="tag ${f.severity === "error" ? "critical" : "gp"}">${f.severity === "error" ? "Review before posting" : "Check"}</span>
           <strong>${esc(f.rule)}</strong>
           <p class="small">${esc(f.detail)}</p>
           ${f.complianceQuery ? `<a class="law-link no-print" href="${esc(complianceUrlFor({ q: f.complianceQuery, nation: "E" }))}" target="_blank" rel="noopener noreferrer">Check UK law &amp; guidance →</a>` : ""}
@@ -77,7 +77,7 @@ export function rotaView(ctx) {
     app.innerHTML = `${header("Rota legal & cost checker", "#/tools")}
     <main id="main" tabindex="-1">
       <section class="card">
-        <p class="small">Type shifts directly (e.g. <code>12:00-18:00</code> or leave blank for Off). Works completely offline and catches overnight rest, under-18 late-finish, consecutive days-off and labour % issues before you post the rota.</p>
+        <p class="small">Type shifts directly (e.g. <code>12:00-18:00</code> or leave blank for Off). Scheduled hours show gross shift duration (unpaid breaks are not deducted automatically), flagging overnight rest, under-18 late finishes, weekly rest, and labour cost before you post the rota.</p>
         <div class="row no-print" style="margin-top:8px">
           <button type="button" class="btn secondary small" id="loadSampleRota">Load example pub rota</button>
           <button type="button" class="btn secondary small" id="clearRota">Clear shifts</button>
@@ -97,7 +97,7 @@ export function rotaView(ctx) {
         <div class="row3">
           <label>Weekly net sales (£ ex VAT)<input id="rSales" type="number" inputmode="decimal" step="50" min="0" value="${esc(state.weeklySales ?? "")}"></label>
           <label>Target labour %<input id="rTarget" type="number" inputmode="decimal" step="0.5" min="0" max="100" value="${esc(state.targetLabourPct ?? 28)}"></label>
-          <label>Employer on-costs %<input id="rOncost" type="number" inputmode="decimal" step="0.5" min="0" max="50" value="${esc(state.onCostPct ?? 18)}"></label>
+          <label>Estimated employer on-costs %<input id="rOncost" type="number" inputmode="decimal" step="0.5" min="0" max="50" value="${esc(state.onCostPct ?? 18)}"></label>
         </div>
       </section>
 
