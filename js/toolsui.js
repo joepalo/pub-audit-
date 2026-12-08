@@ -17,7 +17,8 @@ export function toolsHome(ctx) {
     <a class="card tool-row" href="#/tools/gp"><strong>GP calculator</strong><span class="muted small">Food and drinks: GP %, cash GP per serve, and the price you need to hit your target</span></a>
     <a class="card tool-row" href="#/tools/tronc"><strong>Tronc calculator</strong><span class="muted small">Split tips fairly by hours and role, with your rules written on a payout sheet you can print</span></a>
     <a class="card tool-row" href="#/tools/pnl"><strong>P&amp;L planner</strong><span class="muted small">Plan the first year of a pub, bar, restaurant or café: profit, break-even, April 2027 NLW check, cash month by month with VAT, money to open and what you take home</span></a>
-    <a class="card tool-row" href="#/tools/rota"><strong>Rota legal &amp; cost checker</strong><span class="muted small">Enter shifts offline to check mandatory breaks, 11h/12h overnight rest, under-18 rules and labour % before posting</span></a>
+    <a class="card tool-row" href="#/tools/rota"><strong>Rota legal &amp; cost checker</strong><span class="muted small">Quick single-week offline check for mandatory breaks, 11h/12h overnight rest, under-18 rules and labour % before posting</span></a>
+    <p class="muted small" style="margin-top:12px">Want to build, drag-and-drop and publish a full multi-week rota against a wage target? Try <a href="https://cellar-door-workforce-planner.pages.dev/" target="_blank" rel="noopener noreferrer">Workforce Planner</a>.</p>
   </main>`;
 }
 

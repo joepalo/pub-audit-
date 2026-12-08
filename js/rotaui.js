@@ -78,6 +78,7 @@ export function rotaView(ctx) {
     <main id="main" tabindex="-1">
       <section class="card">
         <p class="small">Type shifts directly (e.g. <code>12:00-18:00</code> or leave blank for Off). Scheduled hours show gross shift duration (unpaid breaks are not deducted automatically), flagging overnight rest, under-18 late finishes, weekly rest, and labour cost before you post the rota.</p>
+        <p class="muted small no-print">Quick single-week sanity check offline. Need to build and publish a full weekly rota against sales forecasts? Open <a href="https://cellar-door-workforce-planner.pages.dev/" target="_blank" rel="noopener noreferrer">Workforce Planner</a>.</p>
         <div class="row no-print" style="margin-top:8px">
           <button type="button" class="btn secondary small" id="loadSampleRota">Load example pub rota</button>
           <button type="button" class="btn secondary small" id="clearRota">Clear shifts</button>
