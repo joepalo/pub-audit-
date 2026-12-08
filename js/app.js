@@ -190,7 +190,7 @@ async function home() {
   app.innerHTML = `${header("Pub Audit")}
   <main id="main" tabindex="-1">
     <section class="hero">
-      <p class="kicker">Pub Audit · by Cellar Door</p>
+      <p class="kicker">Cellar Door Hospitality</p>
       <h2>Free pub audits for independents and small operators.</h2>
       <p class="hero-lead">Know what to check, what needs fixing first, and how to follow it up.</p>
       ${real.length ? "" : `<p class="small">${countQuestions()} checks across England and Wales, each marked as a legal requirement, good practice or pub standard. Audit the whole pub or one area, add photos, and download an action plan for your team. Free, no login, and everything stays on your phone.</p>`}
