@@ -25,10 +25,17 @@
 search { display: block; }
 body { margin: 0; font: 16px/1.5 var(--sans); color: var(--ink); background: var(--bg); -webkit-text-size-adjust: 100%; }
 a { color: var(--brand-2); }
+.site-top { background: var(--paper); border-bottom: 1px solid var(--line); }
+.site-top-inner { max-width: 820px; margin: 0 auto; padding: 6px 14px; display: flex; align-items: center; justify-content: space-between; gap: 6px 18px; flex-wrap: wrap; }
+.site-mark img { height: 32px; width: auto; display: block; }
+.site-nav { display: flex; gap: 4px 16px; flex-wrap: wrap; align-items: center; }
+.site-nav a { color: var(--ink); text-decoration: none; font-weight: 600; font-size: 14px; display: inline-flex; align-items: center; min-height: 44px; }
+.site-nav a:hover { text-decoration: underline; }
 header.bar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px; background: var(--ink); color: var(--mustard); padding: 10px 14px; padding-top: max(10px, env(safe-area-inset-top)); border-bottom: 8px solid transparent; border-image: var(--hatch) 0 0 8 0 / 0 0 8px 0 stretch; }
 header.bar h1 { flex: 1; font-family: var(--slab); font-weight: 400; font-size: 19px; letter-spacing: .01em; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-header.bar .back { color: var(--mustard); text-decoration: none; font-size: 30px; line-height: 1; padding: 0 6px; }
-header.bar .brand { width: 34px; height: 34px; border-radius: 8px; display: block; flex-shrink: 0; }
+header.bar .back { color: var(--mustard); text-decoration: none; font-size: 14px; font-weight: 700; line-height: 1; border: 1.5px solid var(--mustard); border-radius: 2px; padding: 0 10px; white-space: nowrap; }
+header.bar .back:hover { background: var(--mustard); color: var(--ink); }
+header.bar .brand { width: 34px; height: 34px; border-radius: 2px; display: block; flex-shrink: 0; }
 header.bar .save { font-size: 13px; color: #F4ECDD; opacity: .85; }
 main { max-width: 820px; margin: 0 auto; padding: 16px 14px 60px; }
 h2 { margin: 0 0 6px; font-family: var(--slab); font-weight: 400; font-size: 24px; line-height: 1.2; }
@@ -136,7 +143,7 @@ label.inline input { width: auto; margin: 0; }
   .answers button { padding: 13px 2px; }
 }
 @media print {
-  header.bar, .no-print, #toast { display: none !important; }
+  header.bar, .site-top, .no-print, #toast { display: none !important; }
   body { background: #fff; font-size: 12px; }
   main { max-width: none; padding: 0; }
   .r-head, .finding { border-color: #ccc; }
@@ -310,7 +317,7 @@ main { overflow-x: clip; }
 
 /* ── QA fixes (Codex dry run, 29 Nov 2026) ──────────────────────── */
 /* Touch targets at least 44 × 44 */
-header.bar .back { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; margin: -6px 0 -6px -8px; padding: 0; }
+header.bar .back { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 44px; min-height: 36px; margin: 0; padding: 0 10px; }
 .thumb button::after { content: ""; position: absolute; inset: -11px; }
 /* Focus moves to the page title on navigation; no ring for that programmatic focus */
 header.bar h1:focus:not(:focus-visible) { outline: none; }

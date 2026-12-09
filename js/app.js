@@ -86,7 +86,7 @@ function ratingBadge(r, pct) {
 
 function header(title, back) {
   return `<header class="bar">
-    ${back ? `<a class="back" href="${back}" aria-label="Back">‹</a>` : '<a href="https://cellardoorhospitality.co.uk/" aria-label="Cellar Door Hospitality, home"><img class="brand" src="icon.svg" alt="Cellar Door Hospitality"></a>'}
+    ${back ? `<a class="back" href="${back}" aria-label="Back"><span aria-hidden="true">‹</span> Back</a>` : '<a href="#/" aria-label="Pub Audit home"><img class="brand" src="icon.svg" alt=""></a>'}
     <h1 tabindex="-1">${esc(title)}</h1>
     <span id="saveState" class="save" role="status" aria-live="polite"></span>
   </header>`;
