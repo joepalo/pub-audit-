@@ -31,6 +31,13 @@ a { color: var(--brand-2); }
 .site-nav { display: flex; gap: 4px 16px; flex-wrap: wrap; align-items: center; }
 .site-nav a { color: var(--ink); text-decoration: none; font-weight: 600; font-size: 14px; display: inline-flex; align-items: center; min-height: 44px; }
 .site-nav a:hover { text-decoration: underline; }
+@media (max-width: 680px) {
+  .site-top-inner { padding: 6px 14px 2px; gap: 4px 12px; }
+  .site-mark img { height: 28px; }
+  .site-nav { flex-basis: 100%; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; gap: 16px; border-top: 1px solid var(--line); padding-right: 24px; -webkit-mask-image: linear-gradient(to right, #000 88%, transparent); mask-image: linear-gradient(to right, #000 88%, transparent); }
+  .site-nav::-webkit-scrollbar { display: none; }
+  .site-nav a { white-space: nowrap; flex-shrink: 0; }
+}
 header.bar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px; background: var(--ink); color: var(--mustard); padding: 10px 14px; padding-top: max(10px, env(safe-area-inset-top)); border-bottom: 8px solid transparent; border-image: var(--hatch) 0 0 8 0 / 0 0 8px 0 stretch; }
 header.bar h1 { flex: 1; font-family: var(--slab); font-weight: 400; font-size: 19px; letter-spacing: .01em; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 header.bar .back { color: var(--mustard); text-decoration: none; font-size: 14px; font-weight: 700; line-height: 1; border: 1.5px solid var(--mustard); border-radius: 2px; padding: 0 10px; white-space: nowrap; }
