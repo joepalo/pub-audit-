@@ -331,7 +331,8 @@ header.bar h1:focus:not(:focus-visible) { outline: none; }
 .pdf-row .link { flex: 0 0 auto; padding: 10px 6px; }
 .pdf-row .btn[disabled] { opacity: .7; cursor: progress; }
 .hero .hero-lead { font-size: 18px; font-weight: 600; margin: 6px 0 8px; }
-.how ol { margin: 6px 0 8px; padding-left: 20px; }
+.how summary { cursor: pointer; padding: 2px 0; }
+.how ol { margin: 10px 0 8px; padding-left: 20px; }
 .how li { margin: 6px 0; }
 .tag.std { background: var(--mustard-soft); color: var(--warn); }
 

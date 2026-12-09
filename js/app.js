@@ -193,20 +193,20 @@ async function home() {
       <p class="kicker">Cellar Door Hospitality</p>
       <h2>Free pub audits for independents and small operators.</h2>
       <p class="hero-lead">Know what to check, what needs fixing first, and how to follow it up.</p>
-      ${real.length ? "" : `<p class="small">${countQuestions()} checks across England and Wales, each marked as a legal requirement, good practice or pub standard. Audit the whole pub or one area, add photos, and download an action plan for your team. Free, no login, and everything stays on your phone.</p>`}
+      ${real.length ? "" : `<p class="small">${countQuestions()} checks in the full library across England and Wales, scoped to each venue and marked as a legal requirement, good practice or pub standard. Audit the whole pub or one area, add photos, and download an action plan for your team. Free, no login, and everything stays on this device.</p>`}
       <div class="hero-actions"><a class="btn" href="#/new">Start a new audit</a>
-      ${hasSample ? "" : '<button class="link" id="trySample">or try a sample audit</button>'}</div>
+      ${hasSample ? "" : '<button class="btn secondary" id="trySample">Try sample audit</button>'}</div>
     </section>
     ${nudges.join("")}
-    ${real.length ? "" : `<section class="card how">
-      <h3>How it works</h3>
+    ${real.length ? "" : `<details class="card how">
+      <summary><strong>How Pub Audit works (3 steps &amp; check labels)</strong></summary>
       <ol>
         <li><strong>Walk the pub.</strong> Answer each check Yes, Partly, No or N/A. Tap <em>Guidance and the law</em> if you're not sure, and add a photo.</li>
         <li><strong>See what to fix first.</strong> Critical items come first, then legal requirements (within 7 days), then good practice (within 30 days).</li>
         <li><strong>Hand it over.</strong> Give the action plan to your team as a PDF checklist, and audit again later to see what's improved.</li>
       </ol>
       <p class="small muted">Every check has a label. <strong>Legal requirement</strong>: the law says you must. <strong>Good practice</strong>: what well-run pubs do to stay safe. <strong>Pub standard</strong>: what guests see, feel and remember, from the welcome to the goodbye.</p>
-    </section>`}
+    </details>`}
     <h3>Your audits</h3>
     ${rows || '<p class="muted">No audits yet. Start one above, or try the sample to see how it works.</p>'}
     ${hasSample ? '<p><button class="link danger" id="clearSample">Remove the sample audits</button></p>' : ""}
