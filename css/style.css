@@ -83,6 +83,8 @@ h3 { margin: 22px 0 8px; font-size: 17px; font-weight: 700; }
 .summary .badge { font-size: 17px; padding: 5px 14px; border-radius: 6px; box-shadow: 3px 3px 0 var(--ink); }
 .alert { background: var(--bad-bg); color: #7a1610; border-radius: 10px; padding: 10px 14px; margin: 12px 0; }
 .alert ul { margin: 6px 0 0; padding-left: 20px; }
+.alert li { margin: 4px 0; }
+.alert-act-link { display: inline-block; margin-left: 4px; font-weight: 700; color: #7a1610; text-decoration: underline; white-space: nowrap; }
 .form label { display: block; font-weight: 600; margin-bottom: 12px; }
 input, select, textarea { font: inherit; width: 100%; padding: 10px 11px; border: 1.5px solid var(--line-strong); border-radius: 10px; background: var(--card); color: var(--ink); margin-top: 4px; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
@@ -111,6 +113,12 @@ details p { margin: 6px 0; font-size: 14px; }
 .pager .btn { flex: 1 1 0; max-width: 48%; white-space: normal; line-height: 1.25; font-size: 14px; padding: 10px 12px; display: flex; align-items: center; justify-content: center; text-align: center; }
 .act label { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin-top: 6px; }
 .act .issue { margin: 4px 0; font-weight: 600; }
+.act-finding, .act-snapshot { margin: 8px 0; padding: 8px 10px; border-radius: 8px; border-left: 3px solid var(--brand-2); background: var(--sunken); }
+.act-snapshot { border-left-color: var(--warn); background: var(--warn-bg); }
+.act-field-label { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.act-finding p, .act-snapshot p { margin: 2px 0 0; font-size: 14px; color: var(--ink); white-space: pre-wrap; }
+.legacy-note-tag { display: inline-block; margin-left: 4px; padding: 1px 6px; border-radius: 4px; background: var(--warn-bg); color: var(--warn); font-size: 11px; font-weight: 700; }
+.act.act-focus { border: 2px solid var(--brand); box-shadow: 0 0 0 3px rgba(180, 35, 90, .14); }
 .act[data-status="done"] { opacity: .6; }
 .hide-done .act[data-status="done"] { display: none; }
 .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }

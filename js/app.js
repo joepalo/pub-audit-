@@ -63,6 +63,7 @@ function toast(msg) {
 function queueSave() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(async () => {
+    saveTimer = null;
     if (!current) return;
     rebuildActions(current);
     await db.saveAudit(current);
@@ -72,6 +73,17 @@ function queueSave() {
   const s = document.getElementById("saveState");
   if (s) s.textContent = "Saving…";
 }
+
+async function flushSave() {
+  if (!saveTimer || !current) return;
+  clearTimeout(saveTimer);
+  saveTimer = null;
+  rebuildActions(current);
+  await db.saveAudit(current);
+  const s = document.getElementById("saveState");
+  if (s) s.textContent = "Saved";
+}
+window.addEventListener("pagehide", () => { flushSave(); });
 
 function releasePhotos() {
   photoUrls.forEach((u) => URL.revokeObjectURL(u));
@@ -98,7 +110,7 @@ const routes = [
   [/^#\/new$/, newAudit],
   [/^#\/audit\/([\w-]+)$/, overview],
   [/^#\/audit\/([\w-]+)\/s\/([\w-]+)$/, sectionView],
-  [/^#\/audit\/([\w-]+)\/actions$/, actionsView],
+  [/^#\/audit\/([\w-]+)\/actions(?:\/([\w-]+))?$/, actionsView],
   [/^#\/audit\/([\w-]+)\/report$/, reportView],
   [/^#\/audit\/([\w-]+)\/scope$/, scopeView],
   [/^#\/library$/, library],
@@ -141,6 +153,7 @@ const pdfHelpers = () => ({ scopeLabel, fmtDate, NATION, AREAS, LAST_REVIEWED, q
 let firstRoute = true;
 let pendingToast = null; // shown after the next page has drawn, so navigation doesn't hide it
 async function router() {
+  await flushSave();
   releasePhotos();
   document.getElementById("toast").classList.remove("show");
   const h = location.hash || "#/";
@@ -426,7 +439,10 @@ async function overview(id) {
       <div class="scope-line"><strong>${esc(scopeLabel(a.scope))}</strong> <a href="#/audit/${a.id}/scope">Change what's included</a></div>
       <div class="muted">${[fmtDate(a.date), NATION[a.nation], esc(a.auditor || "")].filter(Boolean).join(" · ")}</div>
       <div class="muted">${s.answered} of ${s.total} checks answered</div>
-      ${s.criticalFails.length ? `<div class="alert"><strong>Fix now (not met):</strong><ul>${s.criticalFails.map((q) => `<li>${esc(q.q)}</li>`).join("")}</ul></div>` : ""}
+      ${s.criticalFails.length ? `<div class="alert"><strong>Fix now (not met):</strong><ul>${s.criticalFails.map((q) => {
+        const actId = a.actions?.find((x) => x.qid === q.id)?.id || `act-${q.id}`;
+        return `<li><span>${esc(q.q)}</span> <a class="alert-act-link" href="#/audit/${a.id}/actions/${esc(actId)}">View critical action →</a></li>`;
+      }).join("")}</ul></div>` : ""}
       <div class="row">
         <a class="btn" href="#/audit/${a.id}/actions">Action plan${acts.open ? ` (${acts.open})` : ""}</a>
         <a class="btn secondary" href="#/audit/${a.id}/report">Report</a>
@@ -570,7 +586,7 @@ function updateSectionScore(sec, a) {
 }
 
 // ───────────── Actions ─────────────
-async function actionsView(id) {
+async function actionsView(id, focusActId) {
   const a = await loadAudit(id);
   rebuildActions(a);
   await db.saveAudit(a);
@@ -595,11 +611,23 @@ async function actionsView(id) {
   }, () => `${fileSafe(a.site)}-action-plan-${a.date}.pdf`);
 
   const list = document.getElementById("actList");
+  if (focusActId) {
+    const focusCard = list.querySelector(`[data-act="${CSS.escape(focusActId)}"]`);
+    if (focusCard) {
+      focusCard.classList.add("act-focus");
+      focusCard.scrollIntoView({ block: "center" });
+    }
+  }
   list.addEventListener("input", (e) => {
     const card = e.target.closest("[data-act]");
     if (!card) return;
     const act = a.actions.find((x) => x.id === card.dataset.act);
     act[e.target.name] = e.target.value;
+    if (e.target.name === "notes") {
+      act.notesEdited = true;
+      delete act.legacyNotesSnapshot;
+      card.querySelector(".legacy-note-tag")?.remove();
+    }
     if (e.target.name === "status") card.dataset.status = e.target.value;
     if (e.target.name === "status" || e.target.name === "due") document.getElementById("actTotals").innerHTML = totalsHtml(actionSummary(a.actions));
     db.saveAudit(a);
@@ -625,6 +653,8 @@ function actionCard(x, prLabel, nation) {
   return `<article class="card act" data-act="${x.id}" data-status="${x.status}">
     <div class="tags"><span class="tag pr-${x.priority}">${prLabel[x.priority] || ""}</span>${x.critical ? '<span class="tag critical">Critical</span>' : ""}<span class="muted small">${esc(x.section)}</span></div>
     ${x.qid ? `<p class="issue">${x.answer === "no" ? "Not met" : "Partly met"}: ${esc(x.issue)}</p>` : `<label>Issue<input name="issue" value="${esc(x.issue)}"></label>`}
+    ${x.qid && x.finding ? `<div class="act-finding"><span class="act-field-label">Current finding</span><p>${esc(x.finding)}</p></div>` : ""}
+    ${x.qid && x.initialFinding && x.initialFinding !== x.finding ? `<div class="act-snapshot"><span class="act-field-label">Original finding snapshot</span><p>${esc(x.initialFinding)}</p></div>` : ""}
     ${x.kind === "law" && x.issue ? `<div class="law-check-row no-print"><a class="law-link" href="${esc(complianceUrlFor({ q: x.issue, nation }))}" target="_blank" rel="noopener noreferrer">Check UK law &amp; guidance →</a><span class="muted small">Opens online · nothing from this audit is sent</span></div>` : ""}
     <label>Action<textarea name="action" rows="2">${esc(x.action)}</textarea></label>
     <div class="grid3">
@@ -634,7 +664,7 @@ function actionCard(x, prLabel, nation) {
         ${["open", "in-progress", "done"].map((s) => `<option value="${s}" ${x.status === s ? "selected" : ""}>${s === "in-progress" ? "In progress" : s[0].toUpperCase() + s.slice(1)}</option>`).join("")}
       </select></label>
     </div>
-    <label>Notes<textarea name="notes" rows="2">${esc(x.notes)}</textarea></label>
+    <label>Action notes${x.legacyNotesSnapshot ? ' <span class="legacy-note-tag">Saved note from earlier version — may reflect an earlier finding snapshot</span>' : ""}<textarea name="notes" rows="2" placeholder="Follow-up notes, contractor details, progress">${esc(x.notes)}</textarea></label>
   </article>`;
 }
 
@@ -690,7 +720,7 @@ async function reportView(id) {
     <h3>Action plan</h3>
     <table class="r-table">
       <tr><th>Action</th><th>Owner</th><th>Due</th><th>Status</th></tr>
-      ${a.actions.map((x) => `<tr><td>${esc(x.action || x.issue)}<div class="muted small">${esc(x.section)}</div></td><td>${esc(x.owner || "—")}</td><td>${fmtDate(x.due)}</td><td>${x.status === "in-progress" ? "In progress" : x.status === "done" ? "Done" : "Open"}</td></tr>`).join("") || '<tr><td colspan="4" class="muted">No actions.</td></tr>'}
+      ${a.actions.map((x) => `<tr><td>${esc(x.action || x.issue)}${x.finding ? `<div class="muted small">Current finding: ${esc(x.finding)}</div>` : ""}<div class="muted small">${esc(x.section)}</div></td><td>${esc(x.owner || "—")}</td><td>${fmtDate(x.due)}</td><td>${x.status === "in-progress" ? "In progress" : x.status === "done" ? "Done" : "Open"}</td></tr>`).join("") || '<tr><td colspan="4" class="muted">No actions.</td></tr>'}
     </table>
     <section class="signoff">
       <div>Auditor signature<span></span></div>

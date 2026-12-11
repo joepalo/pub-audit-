@@ -252,7 +252,7 @@ export async function auditPdf({ audit: a, secs, score: s, photos = [], prev, cm
   L.heading("Action plan");
   const rows = a.actions.map((x) => [
     { content: PRIORITY[x.priority] || "", styles: { textColor: x.priority === "now" ? C.bad : x.priority === "week" ? C.warn : C.ink, fontStyle: x.priority === "now" ? "bold" : "normal" } },
-    { content: `${x.action || x.issue || ""}\n${x.section || ""}${x.kind ? ` · ${KLABEL[x.kind]}` : ""}` },
+    { content: `${x.action || x.issue || ""}${x.finding ? `\nCurrent finding: ${x.finding}` : ""}\n${x.section || ""}${x.kind ? ` · ${KLABEL[x.kind]}` : ""}` },
     x.owner || "",
     h.fmtDate(x.due) || "",
     mode === "actions" ? (x.status === "done" ? "Done" : "") : STATUS[x.status] || "Open",
