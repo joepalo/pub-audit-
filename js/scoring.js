@@ -80,6 +80,32 @@ export function buildActions(sections, answers, nation, auditDate, existing = []
       if (a !== "no" && a !== "partial") continue;
       const p = priorityFor(q, a);
       const prev = keep.get(q.id);
+      const currentFinding = answers[q.id]?.note || "";
+      const isLegacy = !!prev && prev.finding === undefined && prev.notesEdited === undefined;
+      let initialFinding, notes, notesEdited, legacyNotesSnapshot;
+      if (!prev) {
+        initialFinding = currentFinding;
+        notes = "";
+        notesEdited = false;
+        legacyNotesSnapshot = false;
+      } else if (isLegacy) {
+        if (!prev.notes || prev.notes === currentFinding) {
+          initialFinding = prev.notes || currentFinding;
+          notes = "";
+          notesEdited = false;
+          legacyNotesSnapshot = false;
+        } else {
+          initialFinding = prev.initialFinding || "";
+          notes = prev.notes;
+          notesEdited = false;
+          legacyNotesSnapshot = true;
+        }
+      } else {
+        initialFinding = prev.initialFinding || (!prev.finding && currentFinding ? currentFinding : "");
+        notes = prev.notes || "";
+        notesEdited = !!prev.notesEdited;
+        legacyNotesSnapshot = !!prev.legacyNotesSnapshot && !notesEdited && !!notes && notes !== currentFinding;
+      }
       // If the answer has become more serious (Partly to No on a critical check),
       // the action is escalated: the more urgent priority wins, and the deadline
       // moves forward unless the auditor had already set an earlier one.
@@ -100,7 +126,11 @@ export function buildActions(sections, answers, nation, auditDate, existing = []
         owner: prev?.owner ?? "",
         due,
         status: prev?.status ?? "open",
-        notes: prev?.notes ?? (answers[q.id]?.note || ""),
+        finding: currentFinding,
+        initialFinding,
+        notes,
+        notesEdited,
+        ...(legacyNotesSnapshot ? { legacyNotesSnapshot: true } : {}),
       });
     }
   }

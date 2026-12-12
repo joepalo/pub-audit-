@@ -62,7 +62,9 @@ test("actions: created from No and Partly, prioritised by risk, edits kept", () 
   assert.deepEqual(acts.map((a) => a.qid), ["kit-01", "lic-07", "exp-01"]);
   assert.equal(acts[0].priority, "now");
   assert.equal(acts[0].due, "2027-01-10");
-  assert.equal(acts[0].notes, "Fridge 2 at 11°C");
+  assert.equal(acts[0].finding, "Fridge 2 at 11°C");
+  assert.equal(acts[0].initialFinding, "Fridge 2 at 11°C");
+  assert.equal(acts[0].notes, "");
   assert.equal(acts[1].due, "2027-01-17");
   assert.equal(acts[2].due, "2027-02-09");
   acts[1].owner = "Sam";
@@ -214,6 +216,53 @@ test("scope: quick check is the killer questions plus every critical item", () =
   assert.ok(crit.every((c) => qs.some((q) => q.id === c.id)), "all critical items included");
   assert.ok(qs.every((q) => q.quick || q.critical));
   assert.ok(qs.length >= 25 && qs.length <= 45, `quick check size ${qs.length}`);
+});
+
+test("actions: changing check finding updates action finding live, keeps action notes/edits and distinct snapshot", () => {
+  const answers = { "fir-02": { answer: "no", note: "Rear exit blocked by empty kegs" } };
+  let acts = buildActions(sections, answers, "E", "2026-12-10");
+  assert.equal(acts[0].finding, "Rear exit blocked by empty kegs");
+  assert.equal(acts[0].initialFinding, "Rear exit blocked by empty kegs");
+  assert.equal(acts[0].notes, "");
+
+  acts[0].owner = "Sam Carter";
+  acts[0].due = "2026-12-14";
+  acts[0].status = "in-progress";
+  acts[0].notes = "Cellar team clearing route at 15:00";
+  acts[0].notesEdited = true;
+
+  answers["fir-02"].note = "Side exit blocked by empty kegs";
+  acts = buildActions(sections, answers, "E", "2026-12-10", acts);
+  assert.equal(acts[0].finding, "Side exit blocked by empty kegs");
+  assert.equal(acts[0].initialFinding, "Rear exit blocked by empty kegs");
+  assert.equal(acts[0].owner, "Sam Carter");
+  assert.equal(acts[0].due, "2026-12-14");
+  assert.equal(acts[0].status, "in-progress");
+  assert.equal(acts[0].notes, "Cellar team clearing route at 15:00");
+  assert.equal(acts[0].notesEdited, true);
+  assert.equal(acts[0].legacyNotesSnapshot, undefined);
+});
+
+test("actions: legacy saved audits upgrade cleanly when unchanged and flag earlier snapshot when drifted", () => {
+  const matchingLegacy = {
+    id: "act-fir-02", qid: "fir-02", section: "Fire safety",
+    issue: "Check", answer: "no", kind: "law", critical: true,
+    priority: "now", priorityLabel: "Immediately", action: "Clear exit",
+    owner: "Alex", due: "2026-12-10", status: "open",
+    notes: "Rear exit obstructed",
+  };
+  const cleanUpgrade = buildActions(sections, { "fir-02": { answer: "no", note: "Rear exit obstructed" } }, "E", "2026-12-10", [matchingLegacy]);
+  assert.equal(cleanUpgrade[0].finding, "Rear exit obstructed");
+  assert.equal(cleanUpgrade[0].initialFinding, "Rear exit obstructed");
+  assert.equal(cleanUpgrade[0].notes, "");
+  assert.equal(cleanUpgrade[0].legacyNotesSnapshot, undefined);
+
+  const driftedLegacy = { ...matchingLegacy, notes: "Rear exit obstructed" };
+  const flagged = buildActions(sections, { "fir-02": { answer: "no", note: "Side exit obstructed" } }, "E", "2026-12-10", [driftedLegacy]);
+  assert.equal(flagged[0].finding, "Side exit obstructed");
+  assert.equal(flagged[0].notes, "Rear exit obstructed");
+  assert.equal(flagged[0].legacyNotesSnapshot, true);
+  assert.equal(flagged[0].owner, "Alex");
 });
 
 test("scope: Good Pub Standards are pub standards, and legal-only leaves them out", () => {
