@@ -89,12 +89,12 @@ export function rotaView(ctx) {
       <div id="rotaSummary" aria-live="polite"></div>
 
       <section class="card">
-        <h3>Working Time &amp; compliance flags</h3>
+        <h2 class="rota-heading">Working Time &amp; compliance flags</h2>
         <div id="rotaFlags" aria-live="polite"></div>
       </section>
 
       <section class="card form no-print">
-        <h3>Trade &amp; pay assumptions</h3>
+        <h2 class="rota-heading">Trade &amp; pay assumptions</h2>
         <div class="row3">
           <label>Weekly net sales (£ ex VAT)<input id="rSales" type="number" inputmode="decimal" step="50" min="0" value="${esc(state.weeklySales ?? "")}"></label>
           <label>Target labour %<input id="rTarget" type="number" inputmode="decimal" step="0.5" min="0" max="100" value="${esc(state.targetLabourPct ?? 28)}"></label>
@@ -103,7 +103,7 @@ export function rotaView(ctx) {
       </section>
 
       <section class="card no-print">
-        <h3>Weekly shifts (Mon–Sun)</h3>
+        <h2 class="rota-heading">Weekly shifts (Mon–Sun)</h2>
         <p class="hint small">Past-midnight finishes (e.g. <code>18:00-00:30</code>) are supported automatically.</p>
         <div id="rotaStaff">${state.staff.map((p, idx) => `
           <article class="rota-person" data-idx="${idx}">
@@ -130,7 +130,7 @@ export function rotaView(ctx) {
       </section>
 
       <section class="card">
-        <h3>Cost &amp; break summary</h3>
+        <h2 class="rota-heading">Cost &amp; break summary</h2>
         <div class="table-scroll" id="rotaBreakdown"></div>
       </section>
     </main>`;

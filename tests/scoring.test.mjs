@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { sections } from "../js/questions.js";
-import { scoreAudit, scoreSection, questionsFor, buildActions, priorityFor } from "../js/scoring.js";
+import { scoreAudit, scoreSection, questionsFor, buildActions, priorityFor, actionSummary } from "../js/scoring.js";
 
 const all = sections.flatMap((s) => s.questions);
 
@@ -54,6 +54,29 @@ test("bands", () => {
   // all partial = 50% -> poor (no critical "no")
   assert.equal(scoreAudit(sections, mk(0), "E").rating.key, "poor");
   assert.equal(scoreAudit(sections, mk(ids.length), "E").rating.key, "excellent");
+});
+
+test("score bands include their lower limit", () => {
+  // 50 checks give 100 possible points. Each Yes instead of Partly adds one.
+  const questions = Array.from({ length: 50 }, (_, i) => ({ id: "q" + i, nation: "EW" }));
+  for (const [pct, key] of [[59, "poor"], [60, "improve"], [74, "improve"], [75, "good"], [89, "good"], [90, "excellent"]]) {
+    const answers = Object.fromEntries(questions.map(({ id }, i) => [id, { answer: i < pct - 50 ? "yes" : "partial" }]));
+    const score = scoreAudit([{ questions }], answers, "E");
+    assert.equal(score.pct, pct);
+    assert.equal(score.rating.key, key, pct + "%");
+  }
+});
+
+test("only unfinished actions due before today are overdue", () => {
+  const actions = [
+    { status: "in-progress", due: "2027-01-09" },
+    { status: "done", due: "2027-01-09" },
+    { status: "open", due: "2027-01-10" },
+    { status: "open", due: "2027-01-11" },
+    { status: "open", due: "" },
+  ];
+  assert.deepEqual(actionSummary(actions, "2027-01-10"), { total: 5, done: 1, open: 4, overdue: 1 });
+  assert.equal(actionSummary(actions, "2027-01-11").overdue, 2);
 });
 
 test("actions: created from No and Partly, prioritised by risk, edits kept", () => {

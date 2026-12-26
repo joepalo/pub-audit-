@@ -24,23 +24,22 @@ export function parseShiftText(raw) {
   return { start: `${pad(sh)}:${pad(sm)}`, end: `${pad(eh)}:${pad(em)}` };
 }
 
+function toMin(t) {
+  const [h, m] = t.split(":").map(Number);
+  return h * 60 + m;
+}
+
 export function shiftDuration(start, end) {
-  const toMin = (t) => {
-    const [h, m] = t.split(":").map(Number);
-    return h * 60 + m;
-  };
   let mins = toMin(end) - toMin(start);
   if (mins <= 0) mins += 24 * 60;
   return mins / 60;
 }
 
-export function overnightRest(prevEnd, nextStart) {
-  const toMin = (t) => {
-    const [h, m] = t.split(":").map(Number);
-    return h * 60 + m;
-  };
-  const end = toMin(prevEnd) < 5 * 60 ? toMin(prevEnd) + 24 * 60 : toMin(prevEnd);
-  return (toMin(nextStart) + 24 * 60 - end) / 60;
+export function overnightRest(prevEnd, nextStart, prevStart = null) {
+  const end = toMin(prevEnd);
+  // Keep the two-argument estimate for callers without a shift start.
+  const crossesMidnight = prevStart == null ? end < 5 * 60 : end <= toMin(prevStart);
+  return (toMin(nextStart) + (crossesMidnight ? 0 : 24 * 60) - end) / 60;
 }
 
 export function endsAfter(end, limit = "22:00") {
@@ -95,7 +94,7 @@ export function checkRota({ staff = [], weeklySales = 0, targetLabourPct = 28, o
       }
       const hrs = shiftDuration(parsed.start, parsed.end);
       const brk = breakMinutesRequired(hrs, ageBand);
-      dayShifts[idx] = { ...parsed, hours: hrs, breakMins: brk };
+      dayShifts[idx] = parsed;
       worked.add(idx);
       personHours += hrs;
       if (brk > 0) personBreaksNeeded++;
@@ -127,7 +126,7 @@ export function checkRota({ staff = [], weeklySales = 0, targetLabourPct = 28, o
     for (let i = 0; i < 6; i++) {
       const prev = dayShifts[i], next = dayShifts[i + 1];
       if (!prev || !next) continue;
-      const rest = overnightRest(prev.end, next.start);
+      const rest = overnightRest(prev.end, next.start, prev.start);
       if (rest < minRestReq) {
         flags.push({
           severity: "error",
