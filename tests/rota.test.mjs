@@ -104,3 +104,18 @@ test("checkRota treats >48h single week as 17-week average check without claimin
   assert.ok(youngBreach.flags.some((f) => f.rule.includes("Under-18 late shift")));
   assert.ok(youngBreach.flags.some((f) => f.rule.includes("Under-18 weekly rest")));
 });
+
+test("rest uses the start of the previous shift, even after 05:00", () => {
+  const check = (Mon, Tue) => checkRota({ staff: [{ rate: 15, shifts: { Mon, Tue } }] });
+  const rest = (result) => result.flags.find((flag) => flag.day === "Mon→Tue");
+  for (const finish of ["04:59", "05:00", "05:01"]) {
+    assert.ok(rest(check("22:00-" + finish, "10:00-14:00")), finish);
+  }
+  const result = check("22:00-05:00", "10:00-14:00");
+  assert.match(rest(result).detail, /5\.0h rest/);
+  assert.equal(result.totals.hours, 11);
+  assert.equal(result.totals.grossPay, 165);
+  assert.equal(result.totals.onCosts, 29.7);
+  assert.equal(rest(check("22:00-05:00", "16:00-20:00")), undefined);
+  assert.equal(rest(check("01:00-04:00", "09:00-14:00")), undefined);
+});

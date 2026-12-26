@@ -50,7 +50,7 @@ function rebuildActions(a) {
   return a.actions;
 }
 let photoUrls = []; // object URLs to release on navigation
-let saveTimer = null;
+let pendingSave = null;
 
 function toast(msg) {
   const t = document.getElementById("toast");
@@ -60,29 +60,47 @@ function toast(msg) {
   t._h = setTimeout(() => t.classList.remove("show"), 2200);
 }
 
-function queueSave() {
-  clearTimeout(saveTimer);
-  saveTimer = setTimeout(async () => {
-    saveTimer = null;
-    if (!current) return;
-    rebuildActions(current);
-    await db.saveAudit(current);
-    const s = document.getElementById("saveState");
-    if (s) s.textContent = "Saved";
-  }, 400);
-  const s = document.getElementById("saveState");
-  if (s) s.textContent = "Saving…";
+// Keep one status for the most recent edit, even if earlier writes finish later.
+function queueSave(actionEdit = false) {
+  clearTimeout(pendingSave?.timer);
+  const state = document.getElementById("saveState");
+  const edit = { audit: current, hash: pendingSave?.hash || location.hash, state, actionEdit };
+  pendingSave = edit;
+  document.getElementById("retrySave")?.remove();
+  if (state) state.textContent = "Saving…";
+  if (actionEdit) flushSave();
+  else edit.timer = setTimeout(flushSave, 400);
 }
 
-async function flushSave() {
-  if (!saveTimer || !current) return;
-  clearTimeout(saveTimer);
-  saveTimer = null;
-  rebuildActions(current);
-  await db.saveAudit(current);
-  const s = document.getElementById("saveState");
-  if (s) s.textContent = "Saved";
+function flushSave() {
+  const edit = pendingSave;
+  if (!edit || edit.write) return edit?.write;
+  clearTimeout(edit.timer);
+  if (!edit.actionEdit) rebuildActions(edit.audit);
+  edit.write = db.saveAudit(edit.audit).then(() => {
+    if (pendingSave !== edit) return;
+    pendingSave = null;
+    if (edit.state) edit.state.textContent = "Saved";
+  }, () => {
+    if (pendingSave !== edit) return;
+    edit.failed = true;
+    if (!edit.state) return;
+    edit.state.textContent = "Not saved";
+    const retry = document.createElement("button");
+    retry.id = "retrySave";
+    retry.className = "btn secondary small";
+    retry.textContent = "Retry";
+    retry.onclick = () => {
+      edit.state.tabIndex = -1;
+      edit.state.focus();
+      queueSave(edit.actionEdit);
+      flushSave();
+    };
+    edit.state.after(retry);
+  });
+  return edit.write;
 }
+
 window.addEventListener("pagehide", () => { flushSave(); });
 
 function releasePhotos() {
@@ -154,6 +172,15 @@ let firstRoute = true;
 let pendingToast = null; // shown after the next page has drawn, so navigation doesn't hide it
 async function router() {
   await flushSave();
+  if (pendingSave) {
+    // Stay with the draft on failure unless the user explicitly discards it.
+    if (!pendingSave.failed || !confirm("Changes not saved. Leave and discard these edits?")) {
+      window.history.replaceState(null, "", pendingSave.hash);
+      return;
+    }
+    current = null;
+    pendingSave = null;
+  }
   releasePhotos();
   document.getElementById("toast").classList.remove("show");
   const h = location.hash || "#/";
@@ -630,15 +657,13 @@ async function actionsView(id, focusActId) {
     }
     if (e.target.name === "status") card.dataset.status = e.target.value;
     if (e.target.name === "status" || e.target.name === "due") document.getElementById("actTotals").innerHTML = totalsHtml(actionSummary(a.actions));
-    db.saveAudit(a);
-    const s = document.getElementById("saveState");
-    if (s) s.textContent = "Saved";
+    queueSave(true);
   });
   document.getElementById("hideDone").addEventListener("change", (e) => list.classList.toggle("hide-done", e.target.checked));
-  document.getElementById("addAct").addEventListener("click", async () => {
+  document.getElementById("addAct").addEventListener("click", () => {
     const act = { id: db.uid("act"), section: "Added by auditor", issue: "", action: "", owner: "", due: today(), status: "open", priority: "custom", notes: "" };
     a.actions.push(act);
-    await db.saveAudit(a);
+    queueSave(true);
     document.getElementById("actTotals").innerHTML = totalsHtml(actionSummary(a.actions));
     list.insertAdjacentHTML("beforeend", actionCard(act, prLabel, a.nation));
     list.lastElementChild.querySelector("textarea").focus();

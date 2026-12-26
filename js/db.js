@@ -32,7 +32,7 @@ function tx(store, mode, fn) {
         const s = t.objectStore(store);
         const result = fn(s);
         t.oncomplete = () => resolve(result?.result ?? result);
-        t.onerror = () => reject(t.error);
+        t.onabort = () => reject(t.error || new Error("Could not save changes."));
       })
   );
 }
@@ -127,11 +127,22 @@ export async function importAll(json) {
   const db = await open();
   await new Promise((resolve, reject) => {
     const t = db.transaction(["audits", "photos"], "readwrite");
-    for (const a of audits) t.objectStore("audits").put(a);
-    for (const { data, ...p } of photos) t.objectStore("photos").put(p);
     t.oncomplete = resolve;
-    t.onerror = () => reject(t.error || new Error("Restore failed. Nothing was changed."));
-    t.onabort = () => reject(t.error || new Error("Restore failed. Nothing was changed."));
+    t.onabort = () => reject(new Error("Restore failed. Nothing was changed."));
+    const store = t.objectStore("photos");
+    let remaining = audits.length;
+    for (const a of audits) {
+      t.objectStore("audits").put(a);
+      const keys = store.index("auditId").getAllKeys(a.id);
+      keys.onsuccess = () => {
+        for (const id of keys.result) store.delete(id);
+        // Queue all removals before inserts. A key owned by any other audit
+        // must abort the entire restore instead of overwriting that photo.
+        if (--remaining === 0) {
+          for (const { data, ...p } of photos) store.add(p);
+        }
+      };
+    }
   });
   return audits.length;
 }
