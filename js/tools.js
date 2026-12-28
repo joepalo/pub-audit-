@@ -133,11 +133,11 @@ export function payByDeadline(fromIso, toIso) {
 
 export const TRONC_CHECKS = [
   { id: "policy", text: "Where qualifying tips are paid or attributable at the place of business on more than an occasional and exceptional basis (ERA 1996, s.27I), a written tipping policy exists and every worker can read it" },
-  { id: "all", text: "All qualifying tips, gratuities and service charges are passed on, with no deductions other than tax and National Insurance (direct worker tips outside employer control and unconnected to controlled tips are excluded)" },
+  { id: "all", text: "All qualifying tips, gratuities and service charges are passed on, with no deductions other than tax and National Insurance: employer-received tips (including under a payment arrangement with the employer), plus worker-received tips under employer control or significant influence over allocation, or linked to another controlled worker-received tip at the same place of business paid later in the same week or in the following week (direct unlinked worker tips without employer control or significant influence are excluded)" },
   { id: "fair", text: "The split of qualifying tips is fair, and the rules (hours, role weights, who's included) are written in the policy where a written policy is required" },
   { id: "time", text: "Qualifying tips are paid by the end of the month after the month the customer paid them" },
   { id: "records", text: "Records of qualifying tips received and paid out are kept for at least three years, and staff can ask to see them" },
-  { id: "consult", text: "From 1 January 2027 (Great Britain, where a written tipping policy is required): consult the recognised independent trade union or authorised worker representatives — or affected workers if none — before a first policy and each review; complete the first review within three years of when the original policy was first made available (e.g. 1 Oct 2024 → by 30 Sep 2027), then within three years of each previous review's completion; make an anonymised summary of views available to all workers at the place of business" },
+  { id: "consult", text: "From 1 January 2027 (Great Britain, where a written tipping policy is required): consult the recognised independent trade union or authorised worker representatives — or affected workers if none — before the first policy and as part of each review; complete the first review within three years of when the original policy was first made available (e.g. 1 Oct 2024 → by 30 Sep 2027), then within three years of each previous review's completion; make an anonymised summary of views available to all workers at the place of business" },
 ];
 
 export { r1 };
