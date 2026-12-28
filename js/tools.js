@@ -137,7 +137,7 @@ export const TRONC_CHECKS = [
   { id: "fair", text: "The split is fair, and the rules (hours, role weights, who's included) are written in the policy" },
   { id: "time", text: "Tips are paid by the end of the month after the month the customer paid them" },
   { id: "records", text: "Records of tips received and paid out are kept for at least three years, and staff can ask to see them" },
-  { id: "consult", text: "Staff have been consulted on the policy, and it is reviewed regularly (the revised Code of Practice expects this at least every three years)" },
+  { id: "consult", text: "From 1 January 2027 (Great Britain, where a written tipping policy is required): consult the recognised independent trade union or authorised worker representatives — or affected workers if none — before a first policy and each review; complete the first review within three years of when the original policy was first made available (e.g. 1 Oct 2024 → by 30 Sep 2027), then within three years of each previous review's completion; make an anonymised summary of views available to all workers at the place of business" },
 ];
 
 export { r1 };
