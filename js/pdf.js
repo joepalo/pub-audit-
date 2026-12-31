@@ -140,9 +140,9 @@ export async function auditPdf({ audit: a, secs, score: s, photos = [], prev, cm
   const f = await fonts();
   const doc = new jsPDF({ unit: "mm", format: "a4", compress: true });
   addFonts(doc, f);
-  doc.setProperties({ title: `${mode === "actions" ? "Action plan" : "Pub Audit report"}: ${a.site}`, subject: h.scopeLabel(a.scope), creator: "Pub Audit by Cellar Door Hospitality" });
+  doc.setProperties({ title: `${mode === "actions" ? "Action plan" : "Venue Audit report"}: ${a.site}`, subject: h.scopeLabel(a.scope), creator: "Venue Audit by Cellar Door Hospitality" });
   const L = layout(doc);
-  await brandHeader(doc, L, mode === "actions" ? "ACTION PLAN" : "PUB AUDIT REPORT");
+  await brandHeader(doc, L, mode === "actions" ? "ACTION PLAN" : "VENUE AUDIT REPORT");
 
   L.text(a.site, { font: SLAB, size: 22, gap: 1 });
   L.text(`${h.scopeLabel(a.scope)} audit`, { size: 11, style: "bold", gap: 0.6 });
@@ -286,7 +286,7 @@ export async function auditPdf({ audit: a, secs, score: s, photos = [], prev, cm
   L.y += 20;
   L.text(`Guidance, not legal advice. Check the premises licence conditions and local authority advice. Question bank last reviewed ${h.LAST_REVIEWED}.`, { size: 8, color: C.muted });
 
-  footer(doc, `Pub Audit by Cellar Door Hospitality  ·  ${a.site}  ·  ${h.fmtDate(a.date)}`);
+  footer(doc, `Venue Audit by Cellar Door Hospitality  ·  ${a.site}  ·  ${h.fmtDate(a.date)}`);
   return doc.output("blob");
 }
 
@@ -296,7 +296,7 @@ export async function troncPdf({ st, result: r, payBy, h }) {
   const f = await fonts();
   const doc = new jsPDF({ unit: "mm", format: "a4", compress: true });
   addFonts(doc, f);
-  doc.setProperties({ title: "Tronc payout sheet", creator: "Pub Audit by Cellar Door Hospitality" });
+  doc.setProperties({ title: "Tronc payout sheet", creator: "Venue Audit by Cellar Door Hospitality" });
   const L = layout(doc);
   await brandHeader(doc, L, "TRONC PAYOUT SHEET");
   const money = (n) => "£" + Number(n || 0).toFixed(2);
@@ -335,7 +335,7 @@ export async function troncPdf({ st, result: r, payBy, h }) {
   });
   L.y += 22;
   L.text("A calculator to help share tips fairly and show the working. It isn't tax, payroll or legal advice.", { size: 8, color: C.muted });
-  footer(doc, "Tronc payout sheet  ·  Pub Audit by Cellar Door Hospitality");
+  footer(doc, "Tronc payout sheet  ·  Venue Audit by Cellar Door Hospitality");
   return doc.output("blob");
 }
 
@@ -379,7 +379,7 @@ async function newDoc(title) {
   const f = await fonts();
   const doc = new jsPDF({ unit: "mm", format: "a4", compress: true });
   addFonts(doc, f);
-  doc.setProperties({ title, creator: "Pub Audit by Cellar Door Hospitality" });
+  doc.setProperties({ title, creator: "Venue Audit by Cellar Door Hospitality" });
   return doc;
 }
 
@@ -430,7 +430,7 @@ export async function cardPdf({ record: r, card: c, h }) {
     doc.line(x, L.y + 8, x + third, L.y + 8);
     doc.setFont(FONT, "normal"); doc.setFontSize(8.5); doc.setTextColor(...C.muted); doc.text(label, x, L.y + 12.5);
   });
-  footer(doc, `${c.title}  ·  Pub Audit by Cellar Door Hospitality`);
+  footer(doc, `${c.title}  ·  Venue Audit by Cellar Door Hospitality`);
   return doc.output("blob");
 }
 
@@ -537,7 +537,7 @@ export async function blankCardsPdf({ site = "" }) {
     label(doc, "NOTES", L.x, L.y + 3); field(doc, `${p}_notes`, L.x, L.y + 4.5, L.w, 22, { multiline: true, size: 9 }); L.y += 29;
     ownerBlock(doc, L, p);
   }
-  footer(doc, "Shift cards  ·  Pub Audit by Cellar Door Hospitality");
+  footer(doc, "Shift cards  ·  Venue Audit by Cellar Door Hospitality");
   return doc.output("blob");
 }
 
@@ -563,7 +563,7 @@ export async function weekBriefingPdf({ start, site = "", h }) {
     checklist(doc, L, c.items, `${p}_brief`, 2);
     ownerBlock(doc, L, p);
   }
-  footer(doc, `Weekly briefing pack${site ? `  ·  ${site}` : ""}  ·  Pub Audit by Cellar Door Hospitality`);
+  footer(doc, `Weekly briefing pack${site ? `  ·  ${site}` : ""}  ·  Venue Audit by Cellar Door Hospitality`);
   return doc.output("blob");
 }
 

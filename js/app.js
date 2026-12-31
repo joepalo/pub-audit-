@@ -35,7 +35,7 @@ const isInstalled = () => matchMedia("(display-mode: standalone)").matches || na
 // Install: Android and desktop Chrome offer a prompt we can trigger; iPhone needs Share, then Add to Home Screen.
 let deferredInstall = null;
 window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferredInstall = e; });
-window.addEventListener("appinstalled", () => { deferredInstall = null; document.getElementById("installBtn")?.remove(); toast("Pub Audit is installed"); });
+window.addEventListener("appinstalled", () => { deferredInstall = null; document.getElementById("installBtn")?.remove(); toast("Venue Audit is installed"); });
 const askPersist = () => navigator.storage?.persist?.().catch(() => {});
 const daysSince = (iso) => (iso ? Math.floor((Date.now() - new Date(iso).getTime()) / 86400000) : Infinity);
 const delta = (d) => (d == null ? "" : d === 0 ? '<span class="delta same">no change</span>' : `<span class="delta ${d > 0 ? "up" : "down"}">${d > 0 ? "+" : "−"}${Math.abs(d)}</span>`);
@@ -116,7 +116,7 @@ function ratingBadge(r, pct) {
 
 function header(title, back) {
   return `<header class="bar">
-    ${back ? `<a class="back" href="${back}" aria-label="Back"><span aria-hidden="true">‹</span> Back</a>` : '<a href="#/" aria-label="Pub Audit home"><img class="brand" src="icon.svg" alt=""></a>'}
+    ${back ? `<a class="back" href="${back}" aria-label="Back"><span aria-hidden="true">‹</span> Back</a>` : '<a href="#/" aria-label="Venue Audit home"><img class="brand" src="icon.svg" alt=""></a>'}
     <h1 tabindex="-1">${esc(title)}</h1>
     <span id="saveState" class="save" role="status" aria-live="polite"></span>
   </header>`;
@@ -213,7 +213,7 @@ async function home() {
   const backupDays = daysSince(pref.get("lastBackup"));
   const nudges = [];
   if (real.length && !isInstalled() && pref.get("hideInstall") !== "1") nudges.push(`<section class="card nudge" id="installNudge">
-      <strong>Add Pub Audit to your home screen</strong>
+      <strong>Add Venue Audit to your home screen</strong>
       <p class="small">It opens like an app, works with no signal, and stops your phone clearing your audits if you don't use it for a while.</p>
       <p class="small muted"><strong>iPhone:</strong> in Safari, tap Share, then Add to Home Screen. <strong>Android:</strong> in Chrome, tap ⋮, then Add to Home screen or Install app.</p>
       <button class="link" id="hideInstall">Hide this</button></section>`);
@@ -227,19 +227,19 @@ async function home() {
       <div class="right">${ratingBadge(s.rating, s.pct)}<div class="muted small">${s.answered}/${s.total} answered${acts.open ? ` · ${acts.open} open action${acts.open > 1 ? "s" : ""}` : ""}</div></div>
     </a>`;
   }).join("");
-  app.innerHTML = `${header("Pub Audit")}
+  app.innerHTML = `${header("Venue Audit")}
   <main id="main" tabindex="-1">
     <section class="hero">
       <p class="kicker">Cellar Door Hospitality</p>
-      <h2>Free pub audits for independents and small operators.</h2>
+      <h2>Free venue &amp; pub audits for independents and small operators.</h2>
       <p class="hero-lead">Know what to check, what needs fixing first, and how to follow it up.</p>
-      ${real.length ? "" : `<p class="small">${countQuestions()} checks in the full library across England and Wales, scoped to each venue and marked as a legal requirement, good practice or pub standard. Audit the whole pub or one area, add photos, and download an action plan for your team. Free, no login, and everything stays on this device.</p>`}
+      ${real.length ? "" : `<p class="small">${countQuestions()} checks in the full library across England and Wales, scoped to each venue and marked as a legal requirement, good practice or hospitality standard (cellar, beer-line and pub-specific checks can be marked N/A for bars, restaurants or cafés). Audit the whole site or one area, add photos, and download an action plan for your team. Free, no login, and everything stays on this device.</p>`}
       <div class="hero-actions"><a class="btn" href="#/new">Start a new audit</a>
       ${hasSample ? "" : '<button class="btn secondary" id="trySample">Try sample audit</button>'}</div>
     </section>
     ${nudges.join("")}
     ${real.length ? "" : `<details class="card how">
-      <summary><strong>How Pub Audit works (3 steps &amp; check labels)</strong></summary>
+      <summary><strong>How Venue Audit works (3 steps &amp; check labels)</strong></summary>
       <ol>
         <li><strong>Walk the pub.</strong> Answer each check Yes, Partly, No or N/A. Tap <em>Guidance and the law</em> if you're not sure, and add a photo.</li>
         <li><strong>See what to fix first.</strong> Critical items come first, then legal requirements (within 7 days), then good practice (within 30 days).</li>
@@ -262,7 +262,7 @@ async function home() {
       <ul class="small">
         <li>Your audits, photos and action plans are saved <strong>only on this device</strong>, in this browser. Nothing is sent to a server, and nobody else can see them, including whoever runs this site.</li>
         <li>There's no account and no sync. An audit done on your phone isn't on your laptop. Use <a href="#/backup">Backup and restore</a> to move audits between devices.</li>
-        <li>Clearing your browser data, or using private browsing, deletes them. On iPhone, Safari can clear sites you haven't used for a few weeks, so add Pub Audit to your home screen.</li>
+        <li>Clearing your browser data, or using private browsing, deletes them. On iPhone, Safari can clear sites you haven't used for a few weeks, so add Venue Audit to your home screen.</li>
         <li>Download a backup regularly. It's one file you can keep in your email or cloud storage.</li>
       </ul></details>
     <nav class="links">
@@ -277,7 +277,7 @@ async function home() {
       <a href="https://cellardoorhospitality.co.uk/privacy/">Privacy</a>
     </nav>
     <section class="card" id="installHelp" hidden>
-      <h3>Install Pub Audit</h3>
+      <h3>Install Venue Audit</h3>
       <p class="small"><strong>iPhone or iPad:</strong> open this page in Safari, tap Share, then <strong>Add to Home Screen</strong>.</p>
       <p class="small"><strong>Android:</strong> in Chrome, tap ⋮, then <strong>Install app</strong> or <strong>Add to Home screen</strong>.</p>
       <p class="small muted">Once installed it opens like an app, works with no signal, and keeps your audits safer from browser clean-ups.</p>
@@ -717,7 +717,7 @@ async function reportView(id) {
   <main id="main" tabindex="-1" class="report">
     ${pdfButtons("Download PDF", { print: true })}
     <section class="r-head">
-      <div class="r-brand"><img src="img/wordmark-on-light.svg" alt="Cellar Door Hospitality"><span>Pub Audit report</span></div>
+      <div class="r-brand"><img src="img/wordmark-on-light.svg" alt="Cellar Door Hospitality"><span>Venue Audit report</span></div>
       <h2>${esc(a.site)}</h2>
       <p><strong>${esc(scopeLabel(a.scope))} audit</strong></p>
       <p>${fmtDate(a.date)} · ${NATION[a.nation]} · Auditor: ${esc(a.auditor || "—")}${a.manager ? ` · Manager on duty: ${esc(a.manager)}` : ""}</p>
@@ -848,7 +848,7 @@ function backup() {
     try {
       if (!file) return;
       let json;
-      try { json = JSON.parse(await file.text()); } catch { throw new Error("That file isn't a Pub Audit backup. Choose the .json file you downloaded from this page."); }
+      try { json = JSON.parse(await file.text()); } catch { throw new Error("That file isn't a Venue Audit backup. Choose the .json file you downloaded from this page."); }
       const n = await db.importAll(json);
       const t = json.tools && typeof json.tools === "object" ? json.tools : {};
       const keys = { gpItems: "gp-items", gpState: "gp-state", tronc: "tronc", cards: "cards", pnlPlans: "pnl-plans", rota: "rota" };

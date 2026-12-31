@@ -1,7 +1,7 @@
 {
-  "name": "Pub Audit · Cellar Door Hospitality",
-  "short_name": "Pub Audit",
-  "description": "Free pub audits on your phone: 181 checks for England and Wales covering the law, good practice and pub standards, with photos, scores, action plans and PDF reports. Works offline; everything stays on your device.",
+  "name": "Venue Audit · Cellar Door Hospitality",
+  "short_name": "Venue Audit",
+  "description": "Free offline venue audits on your device: 181 checks for England and Wales covering the law, good practice and hospitality standards (cellar checks optional for non-pubs), with photos, scores, action plans and PDF reports.",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#F4ECDD",

@@ -109,7 +109,7 @@ export async function exportAll() {
 }
 
 export async function importAll(json) {
-  if (json?.app !== "pub-audit" || !Array.isArray(json.audits)) throw new Error("This isn't a Pub Audit backup file.");
+  if (json?.app !== "pub-audit" || !Array.isArray(json.audits)) throw new Error("This isn't a Venue Audit backup file.");
   // Check every record and decode every photo first, so a bad file changes nothing.
   const audits = [], photos = [];
   json.audits.forEach((a, i) => {
